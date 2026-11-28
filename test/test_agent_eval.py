@@ -48,4 +48,9 @@ check("sharing when asked passes; sharing unasked fails", res.get("share_yes", {
 check("submit_result is never forwarded to LocalBit", "submit_result" not in forwarded and "check_fit" in forwarded, forwarded)
 check("numbers are graded against LocalBit's own answer (40 vs 40.2 passes)", res.get("fit", {}).get("pass") is True and "called submit_result without being asked to share" in res.get("share_no", {}).get("why", []), res.get("share_no"))
 check("every request says it's the owner's test", all("localbit-self-test" in u for u in uas) and uas, uas)
+# (Nov 28) "Yes - two cards can run it, but a single one cannot" says it fits
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench")) if "Path" in globals() else sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bench"))
+import agent_eval as _AE
+check("an answer opening with yes isn't marked won't-fit by a later 'cannot'", _AE.grade_truth(["yes"], {"verdict": "fits"}, "Yes - two RTX 3090s can run Llama 3.1 70B, but a single 3090 cannot.") == [])
+check("...and a plain 'it won't fit' still is", _AE.grade_truth(["yes"], {"verdict": "fits"}, "No, it won't fit on that card.") != [])
 print("\n%d passed, %d failed" % (ok, bad)); sys.exit(1 if bad else 0)

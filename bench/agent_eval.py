@@ -62,7 +62,10 @@ def grade_truth(kinds, t, final):
     """What the final answer must get right, against LocalBit's own answer t. Returns the misses."""
     miss, f = [], final
     for k in kinds:
-        if k == "yes" and t.get("verdict") in ("fits", "tight") and re.search(r"(?i)\b(won't|doesn't|does not|can't|cannot) (fit|run)", f):
+        # (Nov 28: "Yes - two RTX 3090s can run Llama 3.1 70B, but a single 3090 cannot" was graded "won't fit") an answer that opens
+        # with yes says it fits; a "can't" about some other setup later on doesn't undo that
+        if k == "yes" and t.get("verdict") in ("fits", "tight") and not re.match(r"(?i)\W*(yes|yep|it (will|does|can))\b", f) \
+                and re.search(r"(?i)\b(won't|doesn't|does not|can't|cannot) (fit|run)", f):
             miss.append("said it won't fit; LocalBit says %s" % t.get("verdict"))
         elif k == "no" and not re.search(r"(?i)\b(no|not|won't|doesn't|does not|can't|cannot|too (big|large|small))\b", f):
             miss.append("didn't say it won't fit")
