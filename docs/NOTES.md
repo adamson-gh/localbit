@@ -57,3 +57,4 @@ For whoever works on LocalBit next (a person or an AI session). Keep it short an
 - (Nov 28) Gemma 4 E4B: published ~146 tok/s, fresh probe ~194 (all four ways). The node now checks GPU share against the file (gpu_pct per row), re-measures old speed rows whose loaded size was under 60% of the file, and publish uses the newest day's runs only.
 - (Nov 28) publish/done_recently also hold back a quiz under 25% right (deepseek-r1:14b 7/60 from before the think-block fix).
 - (Nov 28) qwen3:30b (Qwen3 2507 Thinking-style) writes reasoning with only a closing </think>: quiz grades after the last </think> and re-asks a reply cut off at the token limit (done_reason length) with 4096 tokens; cut_off counted. run_3090 --only <tag>.
+- (Nov 28) qwen3:30b-a3b-instruct-2507-q4_K_M (non-thinking 2507) approved and kept installed (eval_models) as a candidate for the owner's assistant.
