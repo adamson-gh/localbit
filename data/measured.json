@@ -889,7 +889,17 @@
    "driver": "621.14, NVIDIA GeForce RTX 3090",
    "runs": 3,
    "date": "2026-11-28",
-   "source": "LocalBit test machine (RTX 3090, Windows) - middle of 3 runs"
+   "source": "LocalBit test machine (RTX 3090, Windows) - middle of 3 runs",
+   "quality_pct": 85,
+   "quality_by_cat": {
+    "math": 14,
+    "facts": 15,
+    "code": 9,
+    "instructions": 13
+   },
+   "quality_n": 60,
+   "quality_version": 2,
+   "quality_date": "2026-11-28"
   },
   {
    "model": "qwen3-30b-a3b",
@@ -909,7 +919,17 @@
    "driver": "621.14, NVIDIA GeForce RTX 3090",
    "runs": 3,
    "date": "2026-11-28",
-   "source": "LocalBit test machine (RTX 3090, Windows) - middle of 3 runs"
+   "source": "LocalBit test machine (RTX 3090, Windows) - middle of 3 runs",
+   "quality_pct": 85,
+   "quality_by_cat": {
+    "math": 14,
+    "facts": 15,
+    "code": 9,
+    "instructions": 13
+   },
+   "quality_n": 60,
+   "quality_version": 2,
+   "quality_date": "2026-11-28"
   },
   {
    "model": "qwen3-30b-a3b",
@@ -929,7 +949,17 @@
    "driver": "621.14, NVIDIA GeForce RTX 3090",
    "runs": 3,
    "date": "2026-11-28",
-   "source": "LocalBit test machine (RTX 3090, Windows) - middle of 3 runs"
+   "source": "LocalBit test machine (RTX 3090, Windows) - middle of 3 runs",
+   "quality_pct": 85,
+   "quality_by_cat": {
+    "math": 14,
+    "facts": 15,
+    "code": 9,
+    "instructions": 13
+   },
+   "quality_n": 60,
+   "quality_version": 2,
+   "quality_date": "2026-11-28"
   },
   {
    "model": "qwen3-8b",
