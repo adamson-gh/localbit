@@ -208,13 +208,14 @@ def done_recently(model, days=30, test="gen", ver=None):
     return False
 
 
-def note_failure(model, err):
-    """(Nov 26: phi4 crashed Ollama's runner - 0xc0000409) a failed model is noted; after two failures in a week it's skipped."""
+def note_failure(model, err, ver=None):
+    """(Nov 26: phi4 crashed Ollama's runner - 0xc0000409) a failed model is noted; after two failures in a week it's skipped.
+    (Nov 28) the row carries the Ollama version and driver: two failures on the same versions keep it skipped until one changes."""
     with open(RUNS, "a", encoding="utf-8") as f:
-        f.write(json.dumps({"date": datetime.now().isoformat(timespec="seconds"), "gpu": "rtx-3090", "model": model, "test": "error", "error": str(err)[:200]}) + "\n")
+        f.write(json.dumps({"date": datetime.now().isoformat(timespec="seconds"), "gpu": "rtx-3090", "model": model, "test": "error", "error": str(err)[:200], **(ver or {})}) + "\n")
 
 
-def recent_failures(model, days=7):
+def recent_failures(model, days=7, ver=None):
     if not RUNS.exists():
         return 0
     n = 0
@@ -223,7 +224,8 @@ def recent_failures(model, days=7):
             r = json.loads(line)
         except ValueError:
             continue
-        if r.get("model") == model and r.get("test") == "error" and time.time() - datetime.fromisoformat(r["date"]).timestamp() < days * 86400:
+        if r.get("model") == model and r.get("test") == "error" and (time.time() - datetime.fromisoformat(r["date"]).timestamp() < days * 86400
+                or (ver and r.get("ollama") and r.get("ollama") == ver.get("ollama") and r.get("driver") == ver.get("driver"))):
             n += 1
     return n
 
@@ -294,7 +296,7 @@ def measure(model, ver):
                 r = gen(model, prompt, ctx, predict)
                 if r.get("error"):
                     log(model, ctx, test, "failed:", r["error"])
-                    note_failure(model, r["error"])
+                    note_failure(model, r["error"], ver)
                     return rows, False
                 row = {"date": datetime.now().isoformat(timespec="seconds"), "gpu": "rtx-3090", "model": model, "ctx": ctx, "test": test,
                        "run": run + 1, "kv_cache": os.environ.get("OLLAMA_KV_CACHE_TYPE") or "q8_0 (system)", **meta, **ver, **r}
@@ -315,9 +317,9 @@ def main():
     approved = [l.strip() for l in Path(os.environ.get("LOCALBIT_APPROVED", HERE / "approved.txt")).read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
     ver = versions()
     todo = [m for m in approved if not (done_recently(m, ver=ver) and done_recently(m, test="quiz"))]
-    for m in [m for m in todo if recent_failures(m) >= 2]:
-        log(m, "skipped - failed twice this week (see the error rows)")
-    todo = [m for m in todo if recent_failures(m) < 2][:maxm]
+    for m in [m for m in todo if recent_failures(m, ver=ver) >= 2]:
+        log(m, "skipped - failed twice this week or on this Ollama version and driver (an update retries it)")
+    todo = [m for m in todo if recent_failures(m, ver=ver) < 2][:maxm]
     if not todo:
         log("nothing to measure"); return
     if should_stop(NOW):

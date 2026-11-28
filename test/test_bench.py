@@ -107,6 +107,15 @@ os.environ["LOCALBIT_RUNS"] = str(tmp / "fail_runs.jsonl")
 spec3 = _u.spec_from_file_location("rb3", bench / "run_3090.py"); rb3 = _u.module_from_spec(spec3); spec3.loader.exec_module(rb3)
 rb3.note_failure("made-up:7b", "made-up crash"); check("one failure: tried again next night", rb3.recent_failures("made-up:7b") == 1)
 rb3.note_failure("made-up:7b", "made-up crash"); check("two failures in a week: skipped", rb3.recent_failures("made-up:7b") == 2)
+# (Nov 28) old failures on the same Ollama version and driver still count; a new version retries it
+_v = {"ollama": "0.0-test", "driver": "made-up 1"}
+with open(tmp / "fail_runs.jsonl", "a") as _f:
+    for _ in range(2):
+        _f.write(json.dumps({"date": "2026-10-01T03:00:00", "model": "old:7b", "test": "error", "error": "x", **_v}) + "\n")
+check("two old failures on the same versions: still skipped", rb3.recent_failures("old:7b", ver=_v) == 2)
+check("a new Ollama version tries it again", rb3.recent_failures("old:7b", ver=dict(_v, ollama="0.0-new")) == 0)
+rb3.note_failure("ver:7b", "made-up crash", _v)
+check("a failure row records the versions", json.loads((tmp / "fail_runs.jsonl").read_text().splitlines()[-1]).get("ollama") == "0.0-test")
 srv.shutdown()
 # (Nov 28) a measured Ollama tag LocalBit has no model for is held back and named; a known alias is published under its model
 _tm = tmp / "models_t.json"; _tm.write_text(json.dumps({"models": [{"id": "made-up:7b", "aliases": []}, {"id": "other-14b", "aliases": ["unknown:14b"]}]}), encoding="utf-8")
