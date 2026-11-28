@@ -63,6 +63,8 @@ pub2, _ = _pub(right=40, by_cat={"math": 9, "facts": 12, "code": 9, "instruction
 check("a real quality check goes out with the speeds", pub2 and pub2[0].get("quality_pct") == 67 and pub2[0].get("quality_n") == 60, pub2[:1])
 pub3, out3 = _pub(right=11, by_cat={"math": 0, "facts": 2, "code": 9, "instructions": 0}, date=_q["date"][:10] + "T23:59:59")
 check("a newer one with two groups at zero is held back and named", all("quality_pct" not in x for x in pub3) and "quality held back" in out3, (pub3[:1], out3[-200:]))
+pub4, out4 = _pub(right=7, by_cat={"math": 1, "facts": 2, "code": 4, "instructions": 0}, date=_q["date"][:10] + "T23:59:59")
+check("one under a quarter right is held back too", all("quality_pct" not in x for x in pub4) and "quality held back" in out4, (pub4[:1], out4[-200:]))
 # who counts as "in use": a person on the phone, not the machine's own scripts
 import importlib.util as _u
 from datetime import datetime as _dt

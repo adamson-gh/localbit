@@ -225,7 +225,7 @@ def done_recently(model, days=30, test="gen", ver=None):
         if r.get("model") == model and r.get("test") == test and (r.get("gen_tps") if test == "gen" else r.get("n")):
             if test == "quiz" and r.get("quiz_version", 1) != QUIZ_VERSION:   # (Nov 26) a new version of the check is re-run
                 continue
-            if test == "quiz" and sum(1 for v in (r.get("by_cat") or {}).values() if v == 0) >= 2:   # (Nov 28) answers didn't come through - re-run
+            if test == "quiz" and (sum(1 for v in (r.get("by_cat") or {}).values() if v == 0) >= 2 or r.get("right", 0) < 0.25 * r["n"]):   # (Nov 28) answers didn't come through - re-run
                 continue
             if ver and test == "gen" and (r.get("ollama") != ver.get("ollama") or r.get("driver") != ver.get("driver")):
                 return False

@@ -24,7 +24,8 @@ def main():
             quizzes[r["model"]] = r
     # (Nov 28: qwen3:30b scored 11/60 - math 0, instructions 0 - while its smaller siblings scored 68-73) a check with two or more
     # whole groups at zero means the answers didn't come through (thinking, empty replies), not a weak model: its score waits
-    suspect = sorted(m for m, r in quizzes.items() if sum(1 for v in (r.get("by_cat") or {}).values() if v == 0) >= 2)
+    # (Nov 28: deepseek-r1:14b 7/60 from before think blocks were skipped) under a quarter right is the same sign
+    suspect = sorted(m for m, r in quizzes.items() if sum(1 for v in (r.get("by_cat") or {}).values() if v == 0) >= 2 or r.get("right", 0) < 0.25 * r["n"])
     for m in suspect:
         quizzes.pop(m)
     out = []
@@ -69,7 +70,7 @@ def main():
                                                            "measured": out}, indent=1), encoding="utf-8")
     print("PUBLISH rows", len(out), "models", len({o["model"] for o in out}))
     if suspect:
-        print("PUBLISH quality held back (two or more groups at zero - the answers didn't come through): " + ", ".join(suspect))
+        print("PUBLISH quality held back (whole groups at zero or under a quarter right - the answers didn't come through): " + ", ".join(suspect))
     if held:
         print("PUBLISH held back (no LocalBit model id yet - add it to data/models.json and bench/publish.py TAG_TO_ID): " + ", ".join(sorted(held)))
 
