@@ -41,7 +41,7 @@ check("it measured: 3 contexts, prompt and generation tests, 3 generation runs e
 check("then the 60-question quality check: one row, right per group, missed ids, nothing else", len(qz) == 1 and qz[0]["n"] == 60 and set(qz[0]["by_cat"]) <= {"math", "instructions", "facts", "code"} and isinstance(qz[0]["missed"], list) and "response" not in qz[0], qz[:1])
 check("speeds worked out from Ollama's own timings", rows and rows[0].get("gen_tps") == 64.0 or any(x.get("gen_tps") == 64.0 for x in rows), rows[:1])
 check("only numbers and versions are recorded", all(set(x) <= {"date", "gpu", "model", "ctx", "test", "run", "kv_cache", "quant", "params", "family", "ollama", "driver", "prompt_tokens",
-      "gen_tokens", "prompt_tps", "gen_tps", "first_token_s", "load_s", "wall_s", "gpu_mem_peak_mib", "power_w", "all_on_gpu", "loaded_gib"} for x in rows), rows[:1])
+      "gen_tokens", "prompt_tps", "gen_tps", "first_token_s", "load_s", "wall_s", "gpu_mem_peak_mib", "power_w", "all_on_gpu", "loaded_gib", "gpu_pct"} for x in rows), rows[:1])
 check("nothing was downloaded (the model was already there)", not (tmp / "pulled.json").exists())
 check("the assistant's model goes back on the card at the end, with its context size", any(c[1] == "/api/generate" and c[2].get("model") == "qwen3.8:27b" and c[2].get("keep_alive") == -1 and c[2]["options"]["num_ctx"] == 16384 for c in calls))
 # publish - into the temp folder (tests never write the real data files)
@@ -116,6 +116,9 @@ check("two old failures on the same versions: still skipped", rb3.recent_failure
 check("a new Ollama version tries it again", rb3.recent_failures("old:7b", ver=dict(_v, ollama="0.0-new")) == 0)
 rb3.note_failure("ver:7b", "made-up crash", _v)
 check("a failure row records the versions", json.loads((tmp / "fail_runs.jsonl").read_text().splitlines()[-1]).get("ollama") == "0.0-test")
+# (Nov 28) the node checks the GPU share against the file too (Ollama's runner can leave processor layers out of "size")
+check("223 MB loaded of a 6.1 GB file reads as mostly off the card", rb3.gpu_share({"size": 223 * 2**20, "size_vram": 223 * 2**20}, int(6.1 * 2**30)) < 10)
+check("a normal full load reads 100%", rb3.gpu_share({"size": 7 * 2**30, "size_vram": 7 * 2**30}, int(6.1 * 2**30)) == 100)
 srv.shutdown()
 # (Nov 28) a measured Ollama tag LocalBit has no model for is held back and named; a known alias is published under its model
 _tm = tmp / "models_t.json"; _tm.write_text(json.dumps({"models": [{"id": "made-up:7b", "aliases": []}, {"id": "other-14b", "aliases": ["unknown:14b"]}]}), encoding="utf-8")

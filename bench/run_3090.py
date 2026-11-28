@@ -142,6 +142,27 @@ def versions():
     return v
 
 
+_FILE_BYTES = {}
+
+
+def file_bytes(model):
+    """The model's size on disk (/api/tags), 0 when unknown."""
+    if model not in _FILE_BYTES:
+        try:
+            _FILE_BYTES[model] = next((m.get("size") or 0 for m in requests.get(OLLAMA + "/api/tags", timeout=10).json().get("models", []) if m.get("name") == model), 0)
+        except Exception:
+            return 0
+    return _FILE_BYTES[model]
+
+
+def gpu_share(ps, fbytes=0):
+    """Percent of the model in the card's memory (as bench/localbit_test.py): a loaded size under 60% of the file means the rest is
+    outside the card - count against the file instead."""
+    size, vram = ps.get("size") or 0, ps.get("size_vram") or 0
+    denom = fbytes if fbytes and size < 0.6 * fbytes else size
+    return max(0, min(100, round(100.0 * vram / denom))) if denom else None
+
+
 def gen(model, prompt, ctx, predict):
     body = {"model": model, "prompt": prompt, "stream": False, "keep_alive": "10m",
             "options": {"num_ctx": ctx, "num_predict": predict, "temperature": 0, "seed": 7}}
@@ -163,7 +184,11 @@ def gen(model, prompt, ctx, predict):
     try:
         ps = next((m for m in requests.get(OLLAMA + "/api/ps", timeout=10).json().get("models", []) if m["name"] == model), None)
         if ps:
-            out["all_on_gpu"] = ps.get("size_vram", 0) >= ps.get("size", 1)
+            # (Nov 28: Gemma 4 E4B published at ~146 tokens/s; measured fresh it's ~194) Ollama's llama.cpp runner can leave the layers
+            # it keeps on the processor out of "size", so size == size_vram looked "all on the card" - checked against the file too
+            pct = gpu_share(ps, file_bytes(model))
+            out["gpu_pct"] = pct
+            out["all_on_gpu"] = (pct >= 99) if pct is not None else None
             out["loaded_gib"] = round(ps.get("size", 0) / 2**30, 2)
     except Exception:
         pass
@@ -203,6 +228,10 @@ def done_recently(model, days=30, test="gen", ver=None):
             if test == "quiz" and sum(1 for v in (r.get("by_cat") or {}).values() if v == 0) >= 2:   # (Nov 28) answers didn't come through - re-run
                 continue
             if ver and test == "gen" and (r.get("ollama") != ver.get("ollama") or r.get("driver") != ver.get("driver")):
+                return False
+            # (Nov 28) a speed row from before the GPU share was checked against the file, whose loaded size is under 60% of the file,
+            # may have run partly off the card (Gemma 4 E4B: 146 then, 194 fresh) - measure again
+            if test == "gen" and r.get("gpu_pct") is None and r.get("loaded_gib") and file_bytes(model) and r["loaded_gib"] * 2**30 < 0.6 * file_bytes(model):
                 return False
             return (time.time() - datetime.fromisoformat(r["date"]).timestamp()) < days * 86400
     return False

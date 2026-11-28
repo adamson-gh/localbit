@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.5.1 - 2026-11-28
+- The test node checks how much of a model is on the card against its size on disk (as the test script does), re-measures older speed results that may have run partly off the card, and publishes the newest day's runs for each model - Gemma 4 E4B is re-measured (about 194 tokens/s fresh, published as 146).
 - DeepSeek R1 Distill Qwen 14B (deepseek-r1:14b) has its own entry, so the node's measurements of it are published.
 - Tool descriptions: report_issue says it returns a receipt and points to submit_result for full measurements, its problem values are explained; list_known's kind and get_test_kit's return are described.
 - Three more models measured on the RTX 3090: Mistral Small 24B, Gemma 3 27B, Qwen3 30B-A3B. A quality check with two or more whole question groups at zero (the answers didn't come through) is held back rather than published - Qwen3 30B-A3B's first check is held for a re-run.

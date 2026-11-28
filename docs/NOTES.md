@@ -54,3 +54,4 @@ For whoever works on LocalBit next (a person or an AI session). Keep it short an
 - (Nov 28) agent_eval: an answer opening with yes isn't graded won't-fit by a later 'cannot' about another setup.
 - (Nov 28) deepseek-r1:14b has its own entry (deepseek-r1-14b, Qwen2.5 14B design) - its measurements publish; the alias test uses deepseek r1 32b.
 - (Nov 28) failure rows carry Ollama version + driver; two failures on the same versions keep a model skipped (phi4) until an update.
+- (Nov 28) Gemma 4 E4B: published ~146 tok/s, fresh probe ~194 (all four ways). The node now checks GPU share against the file (gpu_pct per row), re-measures old speed rows whose loaded size was under 60% of the file, and publish uses the newest day's runs only.

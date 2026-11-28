@@ -47,6 +47,10 @@ def main():
             continue
         # (Nov 25 - lesson from a home assistant's watchdog) a run that landed partly off the graphics card measures the wrong thing - left out
         gens = [r for r in rs if r["test"] == "gen" and r.get("gen_tps") and r.get("all_on_gpu") is not False]
+        # (Nov 28) the newest day's runs only - a re-measure replaces an older run instead of being averaged with it
+        if gens:
+            day = max(r["date"][:10] for r in gens)
+            gens = [r for r in gens if r["date"][:10] == day]
         if len(gens) < 2:
             continue
         mid = sorted(gens, key=lambda r: r["gen_tps"])[len(gens) // 2]
