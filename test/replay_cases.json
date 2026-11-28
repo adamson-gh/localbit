@@ -45,7 +45,7 @@
    "model": "deepseek r1 14b",
    "hardware": "rtx 3090",
    "expect": {
-    "model_id": "qwen2.5-14b",
+    "model_id": "deepseek-r1-14b",
     "gpu_id": "rtx-3090",
     "verdict": "fits"
    },

@@ -105,8 +105,8 @@ check("the log holds what was asked and the agent's name - and no address", flat
   check("node_log lists each measured model once (the newest 10 by default)", j4.result.structuredContent.readings.length === Math.min(10, new Set(mj.measured.map(r => r.model)).size), j4.result.structuredContent.readings.length);
   const lp = await call("/log"), rs = await call("/log.rss"), cp = await call("/compare?a_model=gemma%204%20e4b&a_hardware=rtx%203090&b_model=qwen3.8%2027b");
   check("pages: /log, /log.rss (valid feed) and /compare", lp.status === 200 && /Node log/.test(await lp.text()) && /<rss version="2.0">/.test(await rs.text()) && /is faster/.test(await cp.text())); }
-{ const r1 = await rpc({ jsonrpc: "2.0", id: 80, method: "tools/call", params: { name: "check_fit", arguments: { model: "deepseek r1 14b", hardware: "rtx 3090" } } });
-  check("a model known by another name says what it was sized as", /built on the same design as Qwen2\.5 14B/.test(r1[1].result.content[0].text), r1[1].result.content[0].text);
+{ const r1 = await rpc({ jsonrpc: "2.0", id: 80, method: "tools/call", params: { name: "check_fit", arguments: { model: "deepseek r1 32b", hardware: "rtx 3090" } } });
+  check("a model known by another name says what it was sized as (Nov 28: deepseek-r1:14b has its own entry now)", /built on the same design as Qwen2\.5 32B/.test(r1[1].result.content[0].text), r1[1].result.content[0].text);
   const r2 = await rpc({ jsonrpc: "2.0", id: 81, method: "tools/call", params: { name: "check_fit", arguments: { model: "llama 4 scout", hardware: "rtx 4090" } } });
   check("an unknown model gets the closest known names", /Closest known: Llama/.test(r2[1].result.content[0].text) && r2[1].result.structuredContent.closest_models.length > 0, r2[1].result.content[0].text);
   const r3 = await rpc({ jsonrpc: "2.0", id: 82, method: "tools/call", params: { name: "check_fit", arguments: { model: "mistral 7b", hardware: "macbook air m2 16gb" } } });

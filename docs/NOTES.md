@@ -52,3 +52,4 @@ For whoever works on LocalBit next (a person or an AI session). Keep it short an
 - (Nov 28) publish.py holds back a quiz with 2+ groups at zero (qwen3:30b 11/60 with thinking off - math and instructions 0; its siblings 68-73): re-run before publishing a score. get_node_log lists the newest 10 by default; the test expects min(10, models).
 - (Nov 28) run_3090 quiz: strips <think>...</think>, retries a cut-off think with num_predict 2048, records think_tags/empty; done_recently ignores a quiz with 2+ zero groups, so tonight re-runs qwen3:30b (download again, speed kept).
 - (Nov 28) agent_eval: an answer opening with yes isn't graded won't-fit by a later 'cannot' about another setup.
+- (Nov 28) deepseek-r1:14b has its own entry (deepseek-r1-14b, Qwen2.5 14B design) - its measurements publish; the alias test uses deepseek r1 32b.

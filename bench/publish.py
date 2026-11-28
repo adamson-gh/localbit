@@ -5,7 +5,7 @@ import json, os, statistics
 from collections import defaultdict
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
-TAG_TO_ID = {"llama3.2:3b": "llama-3.2-3b", "llama3.1:8b": "llama-3.1-8b", "qwen3:8b": "qwen3-8b", "gemma3:12b": "gemma-3-12b", "qwen3:14b": "qwen3-14b",
+TAG_TO_ID = {"deepseek-r1:14b": "deepseek-r1-14b", "llama3.2:3b": "llama-3.2-3b", "llama3.1:8b": "llama-3.1-8b", "qwen3:8b": "qwen3-8b", "gemma3:12b": "gemma-3-12b", "qwen3:14b": "qwen3-14b",
              "phi4:14b": "phi-4", "gpt-oss:20b": "gpt-oss-20b", "mistral-small:24b": "mistral-small-24b", "gemma3:27b": "gemma-3-27b",
              "qwen3:30b": "qwen3-30b-a3b", "qwen3:32b": "qwen3-32b", "qwen3.8:27b": "qwen3.8-27b", "gemma4:e4b": "gemma4-e4b", "llama3.3:70b": "llama-3.3-70b"}
 
