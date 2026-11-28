@@ -139,7 +139,7 @@ class _R:
 def _fake_post(url, json=None, timeout=None):
     q = next(x for x in _QZ.Q if x["prompt"] == json["prompt"])
     if json["options"]["num_predict"] < 1000:
-        return _R({"response": "<think>let me work this out step by step and"})
+        return _R({"response": "<think>let me work this out step by step and", "done_reason": "length"})
     return _R({"response": "<think>done</think>\n" + str(q["answer"])})
 _saved = (rb.requests.post, rb.RUNS, rb.should_stop, rb.unload_all, rb.model_meta)
 rb.requests.post, rb.RUNS, rb.should_stop, rb.unload_all, rb.model_meta = _fake_post, tmp / "think_runs.jsonl", (lambda now: False), (lambda: None), (lambda m: {})
@@ -148,5 +148,16 @@ try:
 finally:
     rb.requests.post, rb.RUNS, rb.should_stop, rb.unload_all, rb.model_meta = _saved
 check("a think block is skipped and a cut-off one asked again: the answers are graded", _row and _row["by_cat"].get("math") == sum(1 for q in _QZ.Q if q["cat"] == "math" and q["kind"] == "num") and _row["think_tags"] == 60, _row and {k: _row[k] for k in ("by_cat", "think_tags", "empty")})
+def _fake_post2(url, json=None, timeout=None):   # (Nov 28) thinking-only: no opening tag, reasoning runs past the limit
+    q = next(x for x in _QZ.Q if x["prompt"] == json["prompt"])
+    if json["options"]["num_predict"] < 1000:
+        return _R({"response": "Okay, the user asks this. " * 60, "done_reason": "length"})
+    return _R({"response": "Okay, let me think.\n</think>\n\n" + str(q["answer"]), "done_reason": "stop"})
+rb.requests.post, rb.RUNS, rb.should_stop, rb.unload_all, rb.model_meta = _fake_post2, tmp / "think_runs2.jsonl", (lambda now: False), (lambda: None), (lambda m: {})
+try:
+    _row2, _ = rb.quiz("made-up-thinker2:7b", {})
+finally:
+    rb.requests.post, rb.RUNS, rb.should_stop, rb.unload_all, rb.model_meta = _saved
+check("a thinking-only reply (closing tag only, cut off) is asked again and the answer after </think> graded", _row2 and _row2["by_cat"].get("math") == sum(1 for q in _QZ.Q if q["cat"] == "math" and q["kind"] == "num") and _row2["cut_off"] == 60, _row2 and {k: _row2[k] for k in ("by_cat", "think_tags", "cut_off")})
 check("a check with two groups at zero doesn't count as done - it's re-run", (lambda f: (f.write_text(json.dumps({"date": _dt.now().isoformat(timespec="seconds"), "model": "z:1b", "test": "quiz", "n": 60, "quiz_version": rb.QUIZ_VERSION, "by_cat": {"math": 0, "facts": 2, "code": 9, "instructions": 0}}) + "\n"), setattr(rb, "RUNS", f), not rb.done_recently("z:1b", test="quiz"))[-1])(tmp / "zero_runs.jsonl"))
 print("\n%d passed, %d failed" % (ok, bad)); sys.exit(1 if bad else 0)

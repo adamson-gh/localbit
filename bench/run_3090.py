@@ -267,7 +267,7 @@ def quiz(model, ver):
     meta = model_meta(model)
     unload_all()
     got, missed = {}, []
-    diag = {"empty": 0, "think_tags": 0}
+    diag = {"empty": 0, "think_tags": 0, "cut_off": 0}
     t0 = time.time()
     for q in QZ.Q:
         if should_stop(NOW):
@@ -284,16 +284,23 @@ def quiz(model, ver):
             log(model, "quiz failed:", str(r["error"])[:120]); return None, False
         # (Nov 28: qwen3:30b 11/60, math and instructions 0) a model that thinks anyway puts <think>...</think> before its answer, or
         # runs out of room inside it - the answer is what follows the block; empty answers and think blocks are counted in the row
-        txt = r.get("response", "") or ""
-        if "<think>" in txt:
-            diag["think_tags"] += 1
-            txt = re.sub(r"(?s)<think>.*?(?:</think>|$)", "", txt).strip()
-            if not txt:   # it ran out of room while thinking: once more with room for the thinking and the answer
-                try:
-                    r2 = requests.post(OLLAMA + "/api/generate", json=dict(body, options=dict(body["options"], num_predict=2048)), timeout=900).json()
-                    txt = re.sub(r"(?s)<think>.*?(?:</think>|$)", "", r2.get("response", "") or "").strip()
-                except Exception as e:
-                    log(model, "quiz", q["id"], "retry failed:", type(e).__name__)
+        # (Nov 28, second run: 11/60 again with no "<think>" at all) thinking-only models (Qwen3 2507 Thinking) write their reasoning
+        # with only the closing </think> - the opening tag is in the template. The answer is what follows the last </think>; a reply
+        # cut off by the token limit (done_reason "length") is asked once more with room for the thinking and the answer.
+        def _answer(resp, count=True):
+            t = resp or ""
+            if "<think>" in t or "</think>" in t:
+                diag["think_tags"] += 1 if count else 0
+                t = t.rsplit("</think>", 1)[1] if "</think>" in t else ""
+            return t.strip()
+        txt = _answer(r.get("response"))
+        if r.get("done_reason") == "length" and (not txt or "</think>" not in (r.get("response") or "") and len((r.get("response") or "").split()) > 120):
+            diag["cut_off"] = diag.get("cut_off", 0) + 1
+            try:
+                r2 = requests.post(OLLAMA + "/api/generate", json=dict(body, options=dict(body["options"], num_predict=4096)), timeout=900).json()
+                txt = _answer(r2.get("response"), count=False)
+            except Exception as e:
+                log(model, "quiz", q["id"], "retry failed:", type(e).__name__)
         if not txt.strip():
             diag["empty"] += 1
         ok = QZ.grade(q, txt)
@@ -346,6 +353,8 @@ def main():
     approved = [l.strip() for l in Path(os.environ.get("LOCALBIT_APPROVED", HERE / "approved.txt")).read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
     ver = versions()
     todo = [m for m in approved if not (done_recently(m, ver=ver) and done_recently(m, test="quiz"))]
+    if "--only" in sys.argv:   # (Nov 28, owner: "run the qwen3 30B-A3B now") one approved model, if it has something to measure
+        todo = [m for m in todo if m == sys.argv[sys.argv.index("--only") + 1]]
     for m in [m for m in todo if recent_failures(m, ver=ver) >= 2]:
         log(m, "skipped - failed twice this week or on this Ollama version and driver (an update retries it)")
     todo = [m for m in todo if recent_failures(m, ver=ver) < 2][:maxm]
