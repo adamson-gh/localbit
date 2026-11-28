@@ -5,7 +5,7 @@ own way, the way a newcomer agent would:
 submit_result and report_issue are never forwarded: the test answers them itself, so nothing is ever recorded. Requests carry
 the user-agent "localbit-self-test", which LocalBit leaves out of its visitor counts. Results -> bench/agent_eval.json.
 python bench/agent_eval.py [--model qwen3.8:27b] [--mode connected|browsing|both] [--only id,id]"""
-import argparse, json, os, re, sys, time, urllib.parse, urllib.request
+import argparse, html, json, os, re, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
@@ -118,7 +118,8 @@ def read_page(url):
         return "Could not read %s: %s" % (u, e)
     t = re.sub(r"(?s)<(script|style)\b.*?</\1>", " ", t)
     t = re.sub(r'<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>', r"\2 [\1]", t)
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t)).strip()[:6000]
+    # (Nov 28) codes like &amp; and &lt; read as their characters, as real page readers give them (links included)
+    return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t)).strip())[:6000]
 
 
 BROWSE_TOOL = [{"type": "function", "function": {"name": "read_page", "description": "Read a web page and return its text (links shown as [url]).",

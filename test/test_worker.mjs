@@ -78,7 +78,9 @@ check("the log holds what was asked and the agent's name - and no address", flat
   const mj = JSON.parse(fs.readFileSync(new URL("../data/measured.json", import.meta.url)));
   const n = new Set(mj.measured.map(r => r.model)).size;
   check("the /measured page lists every measured model, with a link to the data and the repo", (n === 0 ? /No results yet/.test(pg) : (pg.match(/<tr><td>/g) || []).length === n) && /api\/measured/.test(pg) && /github\.com\/adamson-gh\/localbit/.test(pg), n);
-  const hm = await (await call("/")).text(); check("the home page links to it", /\/measured"/.test(hm)); }
+  const hm = await (await call("/")).text(); check("the home page links to it", /\/measured"/.test(hm));
+  // (Nov 28) an agent that only reads pages is told up top how to build the answer's address
+  check("home: the first lines say how to ask by URL", hm.indexOf('To answer "will model X run on card Y?"') > 0 && hm.indexOf('To answer "will model X') < hm.indexOf("Try:")); }
 { const ck = await (await call("/check?model=llama%203.1%208b&hardware=rtx%204060")).text();
   check("people can ask on the site: /check shows the verdict, memory and speed", /verdict v-fits/.test(ck) && /Memory needed/.test(ck) && /tokens\/s/.test(ck), ck.slice(0, 200));
   const nf = await (await call("/check?model=llama%203.3%2070b&hardware=rtx%203090")).text();
