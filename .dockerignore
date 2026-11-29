@@ -1,0 +1,13 @@
+node_modules
+_to_delete
+backups
+tools
+.wrangler
+.dev.vars
+.stats_key
+bench/*.log
+bench/*.out
+bench/status.json
+bench/pulled.json
+bench/agent_eval.json
+__pycache__

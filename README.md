@@ -52,6 +52,9 @@ npm install
 npm test                 # estimates, the Worker as agents call it, and the bench (against a made-up Ollama)
 npx wrangler dev         # local server at http://127.0.0.1:8787
 ```
+Over stdio (for MCP clients that start a local process; answers from the data in this repository, no network):
+`node bench/embed.mjs && node bin/localbit-stdio.mjs` - or `docker build -t localbit . && docker run -i --rm localbit`.
+
 Deploy: `npx wrangler login`, `npx wrangler d1 create localbit` (paste the id into wrangler.toml),
 `npx wrangler d1 execute localbit --remote --file=schema.sql`, `npx wrangler secret put STATS_KEY`, `npx wrangler deploy`.
 

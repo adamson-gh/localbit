@@ -63,3 +63,4 @@ For whoever works on LocalBit next (a person or an AI session). Keep it short an
 - (Nov 28) gemma4:26b reported 0.9 GB loaded of 18 GB ('5%') while on the card: node and test script (v4) count a model on the card when the card's memory in use holds the whole file.
 - (Nov 28) bench/config.json assistant_model (owner's trial: gemma4:26b) - restored after measuring and used as the assistant in the agent tests; LOCALBIT_RESTORE_MODEL still wins.
 - (Nov 29) Pages: readableDates() writes visible ISO dates as 'November 29, 2026' (not in tags, code, pre); asOfText(long) for the footer. Datalists lb-models / lb-cards on the check and compare boxes.
+- (Nov 29) bin/localbit-stdio.mjs: stdio MCP from the bundled data (W.fetch in-process); Dockerfile + .dockerignore; glama.json (maintainer adamson-gh). Glama admin Dockerfile page: Node 22, build steps ["node bench/embed.mjs"], CMD ["node","bin/localbit-stdio.mjs"].

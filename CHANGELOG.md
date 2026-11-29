@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.5.1 - 2026-11-28
+- LocalBit runs over stdio too (bin/localbit-stdio.mjs, and a Dockerfile): the same tools answered from the bundled data, no network. glama.json names the maintainer.
 - Pages write dates out (November 29, 2026); tool answers, llms.txt, JSON and the "what an agent receives" box keep YYYY-MM-DD. "Runs nightly" / "tested nightly" removed. The check and compare boxes suggest model and card names as you type. The test page's subtitle is shorter.
 - Test script 4 and the node: a model whose loaded size Ollama under-reports (Gemma 4 26B: 0.9 GB of 18 GB) counts as on the card when the card's memory in use holds the whole file - it was wrongly shown as mostly in system memory.
 - The home page's first lines tell an agent how to build the answer's address (/check?model=X&hardware=Y, plus suggest and details). The fresh-agent test's page reader turns &amp; and &lt; into their characters, as real readers do.
