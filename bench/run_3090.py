@@ -38,6 +38,10 @@ def cfg():
         return {}
 
 
+# (Nov 28) the assistant's model can be set in bench/config.json "assistant_model" (the owner trials another model)
+ASSISTANT_MODEL = os.environ.get("LOCALBIT_RESTORE_MODEL") or cfg().get("assistant_model") or ASSISTANT_MODEL
+
+
 def assistant_busy(minutes=10):
     """The home assistant was used recently by a person (a /chat or /voice from the phone - Tailscale, home Wi-Fi or outside -
     in its access log) - the card is in use. Requests from the machine itself ("local": its own tests and nightly jobs) don't count."""

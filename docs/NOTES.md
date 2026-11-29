@@ -61,3 +61,4 @@ For whoever works on LocalBit next (a person or an AI session). Keep it short an
 - (Nov 28) Home: first lines tell agents how to build /check?model=X&hardware=Y (+ /api/suggest, /api/details). agent_eval read_page unescapes entities.
 - (Nov 28) qwen3:30b-a3b-instruct-2507 removed (never took a second browsing step; 0/14 LocalBit browsing) - off the approved list and eval_models.
 - (Nov 28) gemma4:26b reported 0.9 GB loaded of 18 GB ('5%') while on the card: node and test script (v4) count a model on the card when the card's memory in use holds the whole file.
+- (Nov 28) bench/config.json assistant_model (owner's trial: gemma4:26b) - restored after measuring and used as the assistant in the agent tests; LOCALBIT_RESTORE_MODEL still wins.
