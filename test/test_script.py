@@ -90,8 +90,15 @@ check("nvidia-smi or a Mac (name and memory known): no question, no lookup", h["
 sys.path.insert(0, str(ROOT / "bench"))
 import importlib
 LT = importlib.import_module("localbit_test")
+LT.card_used_bytes = lambda: None   # (Nov 28) the machine's own card is not part of these cases
 check("gpu share: a normal load counts against the loaded size", LT.gpu_share({"size": 7 * 2**30, "size_vram": 7 * 2**30}, 6 * 2**30) == 100
       and LT.gpu_share({"size": 10 * 2**30, "size_vram": 6 * 2**30}, 8 * 2**30) == 60)
 check("gpu share: a loaded size far under the file means the rest is outside the card", LT.gpu_share({"size": 223996804, "size_vram": 223996804}, int(6.1 * 2**30)) == 3)
 check("gpu share: nothing reported -> None", LT.gpu_share({}, 0) is None)
+# (Nov 28) Gemma 4 26B: 0.9 GB "loaded" of an 18 GB file, but the card holds 20.6 GB - on the card; a real spill (card holds less) stays a spill
+LT.card_used_bytes = lambda: int(20.6 * 2**30)
+check("gpu share: the card holding the whole file means it's on the card", LT.gpu_share({"size": int(0.9 * 2**30), "size_vram": int(0.9 * 2**30)}, 18 * 2**30) == 100)
+LT.card_used_bytes = lambda: int(2 * 2**30)
+check("...while a card holding less than the file is still a spill", LT.gpu_share({"size": 223996804, "size_vram": 223996804}, int(6.1 * 2**30)) < 10)
+LT.card_used_bytes = lambda: None
 print("\n%d passed, %d failed" % (ok, bad)); sys.exit(1 if bad else 0)

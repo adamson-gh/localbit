@@ -16,3 +16,4 @@ bench/agent_eval.json
 bench/agent_eval*.log
 bench/gemma_pull.log
 bench/nightly_now.out
+bench/one_model.out

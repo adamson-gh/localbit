@@ -187,6 +187,10 @@ def gen(model, prompt, ctx, predict):
             # (Nov 28: Gemma 4 E4B published at ~146 tokens/s; measured fresh it's ~194) Ollama's llama.cpp runner can leave the layers
             # it keeps on the processor out of "size", so size == size_vram looked "all on the card" - checked against the file too
             pct = gpu_share(ps, file_bytes(model))
+            # (Nov 28: gemma4:26b reported 0.9 GB loaded of an 18 GB file - "5%" - while the card held 20.6 GB and wrote 140 tokens/s)
+            # the card's own memory use settles it: if the card holds at least the whole file, the model is on it
+            if pct is not None and pct < 99 and mem and file_bytes(model) and mem * 2**20 >= 0.9 * file_bytes(model):
+                pct = 100
             out["gpu_pct"] = pct
             out["all_on_gpu"] = (pct >= 99) if pct is not None else None
             out["loaded_gib"] = round(ps.get("size", 0) / 2**30, 2)

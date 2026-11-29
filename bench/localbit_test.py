@@ -14,7 +14,7 @@ import json, os, platform, re, statistics, subprocess, sys, time, urllib.error, 
 
 SITE = os.environ.get("LOCALBIT_SITE", "https://localbit.adamson-cf.workers.dev")
 OLLAMA = os.environ.get("LOCALBIT_OLLAMA", "http://127.0.0.1:11434")
-VERSION = "3"
+VERSION = "4"
 
 
 def interactive():
@@ -185,7 +185,23 @@ def gpu_share(ps, file_bytes=0):
     the file instead."""
     size, vram = ps.get("size") or 0, ps.get("size_vram") or 0
     denom = file_bytes if file_bytes and size < 0.6 * file_bytes else size
-    return max(0, min(100, round(100.0 * vram / denom))) if denom else None
+    pct = max(0, min(100, round(100.0 * vram / denom))) if denom else None
+    # (Nov 28: Gemma 4 26B reported 0.9 GB loaded of an 18 GB file while the card held 20.6 GB and wrote 140 tokens/s) when an NVIDIA
+    # card's own memory use holds at least the whole file, the model is on the card
+    if pct is not None and pct < 99 and file_bytes:
+        used = card_used_bytes()
+        if used and used >= 0.9 * file_bytes:
+            pct = 100
+    return pct
+
+
+def card_used_bytes():
+    """Memory in use on the first NVIDIA card (nvidia-smi), or None - only a number, nothing else is read."""
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10, stdin=subprocess.DEVNULL)
+        return int(float(out.stdout.strip().splitlines()[0])) * 2**20 if out.returncode == 0 and out.stdout.strip() else None
+    except Exception:
+        return None
 
 
 def on_card(model):

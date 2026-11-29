@@ -60,3 +60,4 @@ For whoever works on LocalBit next (a person or an AI session). Keep it short an
 - (Nov 28) qwen3:30b-a3b-instruct-2507-q4_K_M (non-thinking 2507) approved and kept installed (eval_models) as a candidate for the owner's assistant.
 - (Nov 28) Home: first lines tell agents how to build /check?model=X&hardware=Y (+ /api/suggest, /api/details). agent_eval read_page unescapes entities.
 - (Nov 28) qwen3:30b-a3b-instruct-2507 removed (never took a second browsing step; 0/14 LocalBit browsing) - off the approved list and eval_models.
+- (Nov 28) gemma4:26b reported 0.9 GB loaded of 18 GB ('5%') while on the card: node and test script (v4) count a model on the card when the card's memory in use holds the whole file.

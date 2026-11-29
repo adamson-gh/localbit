@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.5.1 - 2026-11-28
+- Test script 4 and the node: a model whose loaded size Ollama under-reports (Gemma 4 26B: 0.9 GB of 18 GB) counts as on the card when the card's memory in use holds the whole file - it was wrongly shown as mostly in system memory.
 - The home page's first lines tell an agent how to build the answer's address (/check?model=X&hardware=Y, plus suggest and details). The fresh-agent test's page reader turns &amp; and &lt; into their characters, as real readers do.
 - The test node checks how much of a model is on the card against its size on disk (as the test script does), re-measures older speed results that may have run partly off the card, and publishes the newest day's runs for each model - Gemma 4 E4B is re-measured (about 194 tokens/s fresh, published as 146).
 - DeepSeek R1 Distill Qwen 14B (deepseek-r1:14b) has its own entry, so the node's measurements of it are published.
