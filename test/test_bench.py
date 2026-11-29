@@ -142,6 +142,7 @@ def _fake_post(url, json=None, timeout=None):
         return _R({"response": "<think>let me work this out step by step and", "done_reason": "length"})
     return _R({"response": "<think>done</think>\n" + str(q["answer"])})
 _saved = (rb.requests.post, rb.RUNS, rb.should_stop, rb.unload_all, rb.model_meta)
+rb.log = lambda *a, **k: None   # (Nov 29) the quiz tests wrote "made-up-thinker" lines into the real nightly log
 rb.requests.post, rb.RUNS, rb.should_stop, rb.unload_all, rb.model_meta = _fake_post, tmp / "think_runs.jsonl", (lambda now: False), (lambda: None), (lambda m: {})
 try:
     _row, _st = rb.quiz("made-up-thinker:7b", {})
