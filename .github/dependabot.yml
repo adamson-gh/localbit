@@ -1,0 +1,11 @@
+# Weekly checks for newer versions of the one npm dependency (wrangler) and of the GitHub Actions used above.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
