@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-25",
+ "updated": "2026-11-29",
  "_about": "Models LocalBit knows. params_b = total parameters (billions); active_b = parameters read per generated token (smaller than params_b for mixture-of-experts models). layers / kv_heads / head_dim describe the attention cache, which grows with context: kv_layers = layers that keep a full cache (hybrid models keep fewer); swa_layers + swa_window = layers that only keep a sliding window. verified = the numbers were checked against the model's own metadata (Ollama / GGUF); false = taken from the published model config and not yet re-checked. max_ctx = the longest context the model's makers publish; native_ctx (where set) = the length it handles without long-context (YaRN) settings.",
  "models": [
   {
@@ -35,6 +35,29 @@
    ],
    "verified": true,
    "source": "Ollama model metadata (gemma4 architecture); active_b is the 'effective' size the name refers to"
+  },
+  {
+   "id": "gemma4-26b-a4b",
+   "name": "Gemma 4 26B-A4B (mixture of experts)",
+   "params_b": 25.2,
+   "active_b": 3.8,
+   "layers": 30,
+   "kv_heads": 2,
+   "head_dim": 512,
+   "kv_heads_swa": 8,
+   "head_dim_swa": 256,
+   "swa_layers": 25,
+   "swa_window": 1024,
+   "k_eq_v": true,
+   "aliases": [
+    "gemma4:26b",
+    "gemma4:26b-a4b",
+    "gemma 4 26b",
+    "gemma-4-26b-a4b"
+   ],
+   "verified": false,
+   "source": "google/gemma-4-26B-A4B text_config (25 sliding + 5 global layers; global layers share K and V); 25.2B matches Ollama's metadata",
+   "max_ctx": 262144
   },
   {
    "id": "llama-3.1-8b",
@@ -326,6 +349,24 @@
    "source": "Qwen/Qwen3-30B-A3B config",
    "max_ctx": 131072,
    "native_ctx": 32768
+  },
+  {
+   "id": "qwen3-30b-a3b-instruct-2507",
+   "name": "Qwen3 30B-A3B Instruct 2507 (mixture of experts)",
+   "params_b": 30.5,
+   "active_b": 3.3,
+   "layers": 48,
+   "kv_heads": 4,
+   "head_dim": 128,
+   "aliases": [
+    "qwen3:30b-a3b-instruct-2507-q4_K_M",
+    "qwen3:30b-a3b-instruct-2507",
+    "qwen3 30b a3b instruct 2507"
+   ],
+   "verified": false,
+   "source": "Qwen/Qwen3-30B-A3B-Instruct-2507 - same layout as Qwen3 30B-A3B, July 2025 instruct update",
+   "max_ctx": 262144,
+   "native_ctx": 262144
   },
   {
    "id": "gemma-2-9b",

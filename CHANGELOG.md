@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- Two more models: Gemma 4 26B-A4B (gemma4:26b) and Qwen3 30B-A3B Instruct 2507. The memory estimate handles Gemma 4's cache layout: its sliding-window layers have their own KV head count (kv_heads_swa) and its global layers keep one shared tensor for K and V (k_eq_v).
+- The test node never removes the machine owner's assistant model after a test, even when the node downloaded it.
+- A speed result marked off the card while the card's memory held the whole file (the under-reported-size case, from before that check) is measured again instead of counting as done.
+- The worker test's "data as of" check follows whichever of the card and model files was updated last.
+
 ## 0.5.1 - 2026-11-28
 - LocalBit runs over stdio too (bin/localbit-stdio.mjs, and a Dockerfile): the same tools answered from the bundled data, no network. glama.json names the maintainer.
 - Pages write dates out (November 29, 2026); tool answers, llms.txt, JSON and the "what an agent receives" box keep YYYY-MM-DD. "Runs nightly" / "tested nightly" removed. The check and compare boxes suggest model and card names as you type. The test page's subtitle is shorter.

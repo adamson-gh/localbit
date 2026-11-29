@@ -1092,6 +1092,170 @@
     "verdict": "fits"
    },
    "added": "2026-11-28"
+  },
+  {
+   "model": "llama 3.3 70b",
+   "hardware": "rtx 4060",
+   "context": 8192,
+   "quant": "Q4_K_M",
+   "expect": {
+    "model_id": "llama-3.3-70b",
+    "gpu_id": "rtx-4060",
+    "verdict": "does_not_fit"
+   },
+   "added": "2026-11-29"
+  },
+  {
+   "model": "qwen2.5-32b",
+   "hardware": "rtx 3090",
+   "context": 16384,
+   "quant": "Q4_K_M",
+   "expect": {
+    "model_id": "qwen2.5-32b",
+    "gpu_id": "rtx-3090",
+    "verdict": "tight"
+   },
+   "added": "2026-11-29"
+  },
+  {
+   "model": "llama 3.1 70b",
+   "hardware": "8gb gpu",
+   "context": 8192,
+   "quant": "Q4_K_M",
+   "expect": {
+    "model_id": "llama-3.3-70b",
+    "gpu_id": "generic-8gb",
+    "verdict": "does_not_fit"
+   },
+   "added": "2026-11-29"
+  },
+  {
+   "model": "qwen3:32b",
+   "hardware": "rtx:4090",
+   "context": 8192,
+   "quant": "Q4_K_M",
+   "expect": {
+    "model_id": "qwen3-32b",
+    "gpu_id": "rtx-4090",
+    "verdict": "fits"
+   },
+   "added": "2026-11-29"
+  },
+  {
+   "model": "qwen3:32b",
+   "hardware": "m4:max",
+   "context": 8192,
+   "quant": "Q4_K_M",
+   "expect": {
+    "model_id": "qwen3-32b",
+    "gpu_id": "m4-max-128",
+    "verdict": "fits"
+   },
+   "added": "2026-11-29"
+  },
+  {
+   "model": "qwen3:14b",
+   "hardware": "macbook pro m3 pro 18gb",
+   "context": 8192,
+   "quant": "Q4_K_M",
+   "expect": {
+    "model_id": "qwen3-14b",
+    "gpu_id": "generic-m3-pro-18gb",
+    "verdict": "fits"
+   },
+   "added": "2026-11-29"
+  },
+  {
+   "model": "qwen3.8:27b",
+   "hardware": "rtx 3090",
+   "context": 32768,
+   "quant": "Q4_K_M",
+   "expect": {
+    "model_id": "qwen3.8-27b",
+    "gpu_id": "rtx-3090",
+    "verdict": "fits"
+   },
+   "added": "2026-11-29"
+  },
+  {
+   "model": "llama 3.1 70b",
+   "hardware": "rtx 3060 8gb",
+   "context": 8192,
+   "quant": "Q4_K_M",
+   "expect": {
+    "model_id": "llama-3.3-70b",
+    "gpu_id": "rtx-3060-12",
+    "verdict": "does_not_fit"
+   },
+   "added": "2026-11-29"
+  },
+  {
+   "model": "DeepSeek R1 14B",
+   "hardware": "rtx 3090 24gb",
+   "expect": {
+    "model_id": "deepseek-r1-14b",
+    "gpu_id": "rtx-3090",
+    "verdict": "fits"
+   },
+   "added": "2026-11-29"
+  },
+  {
+   "model": "qwen3-14b",
+   "hardware": "M3 Pro 18 GB",
+   "context": 8192,
+   "quant": "Q4_K_M",
+   "expect": {
+    "model_id": "qwen3-14b",
+    "gpu_id": "generic-m3-pro-18gb",
+    "verdict": "fits"
+   },
+   "added": "2026-11-29"
+  },
+  {
+   "model": "Qwen3.8 27B",
+   "hardware": "RTX 3090",
+   "context": 32000,
+   "quant": "Q4_K_M",
+   "expect": {
+    "model_id": "qwen3.8-27b",
+    "gpu_id": "rtx-3090",
+    "verdict": "fits"
+   },
+   "added": "2026-11-29"
+  },
+  {
+   "model": "Qwen3 30B-A3B",
+   "hardware": "rtx 3090",
+   "context": 16384,
+   "quant": "Q4_K_M",
+   "expect": {
+    "model_id": "qwen3-30b-a3b",
+    "gpu_id": "rtx-3090",
+    "verdict": "fits"
+   },
+   "added": "2026-11-29"
+  },
+  {
+   "model": "north",
+   "hardware": "report invoice march",
+   "expect": {
+    "model_id": null,
+    "gpu_id": null,
+    "verdict": "unknown"
+   },
+   "added": "2026-11-29"
+  },
+  {
+   "model": "Llama 3.1 8B",
+   "hardware": "RTX 4090",
+   "context": 8192,
+   "quant": "Q4_K_M",
+   "expect": {
+    "model_id": "llama-3.1-8b",
+    "gpu_id": "rtx-4090",
+    "verdict": "fits"
+   },
+   "added": "2026-11-29"
   }
  ]
 }

@@ -161,4 +161,31 @@ finally:
     rb.requests.post, rb.RUNS, rb.should_stop, rb.unload_all, rb.model_meta = _saved
 check("a thinking-only reply (closing tag only, cut off) is asked again and the answer after </think> graded", _row2 and _row2["by_cat"].get("math") == sum(1 for q in _QZ.Q if q["cat"] == "math" and q["kind"] == "num") and _row2["cut_off"] == 60, _row2 and {k: _row2[k] for k in ("by_cat", "think_tags", "cut_off")})
 check("a check with two groups at zero doesn't count as done - it's re-run", (lambda f: (f.write_text(json.dumps({"date": _dt.now().isoformat(timespec="seconds"), "model": "z:1b", "test": "quiz", "n": 60, "quiz_version": rb.QUIZ_VERSION, "by_cat": {"math": 0, "facts": 2, "code": 9, "instructions": 0}}) + "\n"), setattr(rb, "RUNS", f), not rb.done_recently("z:1b", test="quiz"))[-1])(tmp / "zero_runs.jsonl"))
+# (Nov 29) the assistant's model is never removed after its test, even when this script downloaded it
+_sv = (rb.cfg, rb.PULLED, rb.ASSISTANT_MODEL)
+try:
+    _pf = Path(tempfile.mkdtemp()) / "pulled.json"; _pf.write_text(json.dumps(["a:26b", "b:8b", "e:4b"]), encoding="utf-8")
+    rb.PULLED, rb.ASSISTANT_MODEL = _pf, "a:26b"
+    rb.cfg = lambda: {"remove_after": True, "eval_models": ["e:4b"], "assistant_model": "a:26b"}
+    check("a downloaded test model is removed after; the assistant's model and the agent test's model are kept",
+          rb.removable("b:8b") and not rb.removable("a:26b") and not rb.removable("e:4b") and not rb.removable("never:1b"))
+    rb.ASSISTANT_MODEL = "other:1b"
+    check("the assistant model named only in config is kept too", not rb.removable("a:26b"))
+    rb.cfg = lambda: {"remove_after": False}
+    check("remove_after off keeps everything", not rb.removable("b:8b"))
+finally:
+    rb.cfg, rb.PULLED, rb.ASSISTANT_MODEL = _sv
+# (Nov 29) an off-card row whose card memory held the whole file is measured again; a real spill isn't
+_sv2 = (rb.RUNS, rb.file_bytes)
+try:
+    _rf = Path(tempfile.mkdtemp()) / "runs.jsonl"
+    _now = _dt.now().isoformat(timespec="seconds")
+    _rf.write_text(json.dumps({"date": _now, "model": "g:26b", "test": "gen", "gen_tps": 138.0, "gpu_pct": 5, "all_on_gpu": False, "loaded_gib": 0.9, "gpu_mem_peak_mib": 21000.0}) + "\n"
+                   + json.dumps({"date": _now, "model": "s:70b", "test": "gen", "gen_tps": 3.0, "gpu_pct": 55, "all_on_gpu": False, "loaded_gib": 22.0, "gpu_mem_peak_mib": 23500.0}) + "\n", encoding="utf-8")
+    rb.RUNS = _rf
+    rb.file_bytes = lambda m: {"g:26b": 18 * 2**30, "s:70b": 42 * 2**30}.get(m)
+    check("a row marked off the card while the card held the whole file is measured again", not rb.done_recently("g:26b"))
+    check("a real spill (file bigger than the card's memory) still counts as done", rb.done_recently("s:70b"))
+finally:
+    rb.RUNS, rb.file_bytes = _sv2
 print("\n%d passed, %d failed" % (ok, bad)); sys.exit(1 if bad else 0)

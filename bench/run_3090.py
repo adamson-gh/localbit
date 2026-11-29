@@ -31,6 +31,19 @@ def log(*a):
     print(datetime.now().strftime("%H:%M:%S"), *a, flush=True)
 
 
+def removable(m):
+    """A model this script downloaded may be removed after its test - never one the fresh-agent test uses (config eval_models) and
+    never the owner's assistant model (Nov 29: gemma4:26b was downloaded here for its test, then became the assistant's model - a
+    re-measure would have removed it from under the assistant)."""
+    c = cfg()
+    if not c.get("remove_after") or m in c.get("eval_models", []) or m in (ASSISTANT_MODEL, c.get("assistant_model")):
+        return False
+    try:
+        return m in json.loads(PULLED.read_text(encoding="utf-8"))
+    except Exception:
+        return False
+
+
 def cfg():
     try:
         return json.loads(CONFIG.read_text(encoding="utf-8"))
@@ -241,6 +254,10 @@ def done_recently(model, days=30, test="gen", ver=None):
             # may have run partly off the card (Gemma 4 E4B: 146 then, 194 fresh) - measure again
             if test == "gen" and r.get("gpu_pct") is None and r.get("loaded_gib") and file_bytes(model) and r["loaded_gib"] * 2**30 < 0.6 * file_bytes(model):
                 return False
+            # (Nov 29) a row marked off the card while the card's memory held the whole file was the under-reported-size case
+            # (Gemma 4 26B, Nov 28) from before that check counted card memory - measure again
+            if test == "gen" and r.get("all_on_gpu") is False and r.get("gpu_mem_peak_mib") and file_bytes(model) and r["gpu_mem_peak_mib"] * 2**20 >= file_bytes(model):
+                return False
             return (time.time() - datetime.fromisoformat(r["date"]).timestamp()) < days * 86400
     return False
 
@@ -385,7 +402,7 @@ def main():
                 if stopped:
                     break
             # (Nov 26, owner: "keep installed") models the fresh-agent test uses (config eval_models) stay
-            if cfg().get("remove_after") and m not in cfg().get("eval_models", []) and m in (json.loads(PULLED.read_text(encoding="utf-8")) if PULLED.exists() else []):
+            if removable(m):
                 subprocess.run(["ollama", "rm", m], capture_output=True, timeout=300)
                 log("removed", m, "(downloaded for the test)")
     finally:

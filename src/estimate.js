@@ -133,8 +133,11 @@ export function kvBytes(model, ctx, kvBytesPerElem = 2) {
   if (model.generic_kv_bytes_per_token_f16) return model.generic_kv_bytes_per_token_f16 * ctx * (kvBytesPerElem / 2);
   const swa = model.swa_layers || 0;
   const full = model.kv_layers != null ? model.kv_layers : model.layers - swa;
-  const perTok = (layers, dim) => layers * model.kv_heads * dim * 2 * kvBytesPerElem;   // K and V
-  return perTok(full, model.head_dim) * ctx + perTok(swa, model.head_dim_swa || model.head_dim) * Math.min(ctx, model.swa_window || ctx);
+  // K and V per layer; Gemma 4's global layers keep one shared tensor for both (k_eq_v), and its sliding layers can have their own
+  // KV head count (kv_heads_swa)
+  const perTok = (layers, heads, dim, kv) => layers * heads * dim * kv * kvBytesPerElem;
+  return perTok(full, model.kv_heads, model.head_dim, model.k_eq_v ? 1 : 2) * ctx
+    + perTok(swa, model.kv_heads_swa || model.kv_heads, model.head_dim_swa || model.head_dim, 2) * Math.min(ctx, model.swa_window || ctx);
 }
 
 export function estimate(model, gpu, opts = {}, quants = {}) {
