@@ -18,7 +18,11 @@ const DATA = { models: modelsFile.models, quants: modelsFile.quants, measured: [
 // When the data was last checked: specs = the cards and models files; measured = the newest overnight result.
 const AS_OF = { specs: [gpusFile.updated, modelsFile.updated].filter(Boolean).sort().pop() || null,
                 measured: DATA.measured.map(m => m.date || "").sort().pop() || null };
-const asOfText = () => `Data as of: specs ${AS_OF.specs}` + (AS_OF.measured ? `, newest measurement ${AS_OF.measured}` : "") + ".";
+// (Nov 29, owner: "change date format to November 29, 2026") dates people read are written out; JSON keeps YYYY-MM-DD
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const longDate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || "")); return m ? `${MONTHS[+m[2] - 1]} ${+m[3]}, ${m[1]}` : String(d || ""); };
+const asOfText = (long = false) => { const f = long ? longDate : (x => x);   // pages write it out; tool answers and llms.txt keep YYYY-MM-DD for agents
+  return `Data as of: specs ${f(AS_OF.specs)}` + (AS_OF.measured ? `, newest measurement ${f(AS_OF.measured)}` : "") + "."; };
 // (Nov 25 check: a spike was ClaudeBot reading all ~800 model/card pages) search and AI crawlers, counted apart from real asks
 const CRAWLERS = ["ClaudeBot", "Claude-SearchBot", "GPTBot", "OAI-SearchBot", "Googlebot", "Google-Extended", "bingbot", "Applebot", "PerplexityBot",
   "Meta-ExternalAgent", "Amazonbot", "Bytespider", "CCBot", "DuckAssistBot", "YandexBot", "Baiduspider", "BrickBlueBot", "AhrefsBot", "SemrushBot"];
@@ -549,7 +553,17 @@ th{color:var(--mute);font-weight:600;font-size:.8rem;vertical-align:bottom}td:fi
 @media (max-width:560px){.crow{grid-template-columns:1fr}.cs{grid-column:1}.readline{display:none}}table.meas td:first-child{min-width:170px}table.meas td:nth-child(3){font-weight:700}.meas-note{color:var(--mute);font-size:.82rem;margin-top:10px}.small{color:var(--mute);font-size:.88rem}.chips a{display:inline-block;margin:4px 6px 4px 0;padding:5px 11px;border:1px solid var(--line);border-radius:999px;font-size:.9rem;color:var(--ink)}
 details summary{cursor:pointer;color:var(--accent);font-weight:600}details form p{margin:10px 0}details input,details select,details textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;max-width:100%;box-sizing:border-box}form input,form select{max-width:100%;box-sizing:border-box}
 footer{border-top:1px solid var(--line);margin-top:40px}footer .in{padding:18px 20px;color:var(--mute);font-size:.85rem;display:flex;flex-wrap:wrap;gap:6px 16px}`;
+// (Nov 29, owner: "change date format to November 29, 2026") dates in the page's visible text read "November 29, 2026" - not inside
+// tags (links, attributes), <code>, <pre>, <script> or <style>, so URLs and examples stay exact
+function readableDates(html) {
+  let skip = 0;
+  return html.split(/(<[^>]+>)/).map(part => {
+    if (part.startsWith("<")) { if (/^<(code|pre|script|style)\b/i.test(part)) skip++; else if (/^<\/(code|pre|script|style)>/i.test(part)) skip = Math.max(0, skip - 1); return part; }
+    return skip ? part : part.replace(/\b(20\d\d-\d\d-\d\d)\b/g, d => longDate(d));
+  }).join("");
+}
 function page(title, body, origin, desc) {
+  body = readableDates(body);
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc || title + " - memory needed and speed, from LocalBit.")}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc || "Will this AI model run on my hardware? Memory needed and speed, estimated or measured.")}">
@@ -557,12 +571,15 @@ function page(title, body, origin, desc) {
 <meta name="color-scheme" content="light"><style>:root{color-scheme:light}${CSS}</style></head><body>
 <header><div class="in"><a class="logo" href="${origin}/">Local<b>Bit</b></a><nav><a href="${origin}/measured">Latest tested</a><a href="${origin}/log">Node log</a><a href="${origin}/test">Test yours</a><a href="${origin}/compare">Compare</a><a href="${origin}/#agents">For agents</a><a href="${origin}/about">About</a></nav></div></header>
 <main>${body}</main>
-<footer><div class="in"><span>LocalBit node ${VERSION}</span><span>${esc(asOfText().replace("Data as of: ", "Last reading: "))}</span><a href="${origin}/llms.txt">llms.txt</a><a href="${origin}/suggest">Suggest</a><a href="${origin}/docs">Docs</a><a href="${origin}/privacy">Privacy</a><a href="${origin}/about">About &amp; data license</a><a href="${siteFile.repo}">GitHub</a><span>MCP: <code>${origin}/mcp</code></span></div></footer>
+<footer><div class="in"><span>LocalBit node ${VERSION}</span><span>${esc(asOfText(true).replace("Data as of: ", "Last reading: "))}</span><a href="${origin}/llms.txt">llms.txt</a><a href="${origin}/suggest">Suggest</a><a href="${origin}/docs">Docs</a><a href="${origin}/privacy">Privacy</a><a href="${origin}/about">About &amp; data license</a><a href="${siteFile.repo}">GitHub</a><span>MCP: <code>${origin}/mcp</code></span></div></footer>
 </body></html>`, { headers: { "content-type": "text/html; charset=utf-8" } });
 }
+// (Nov 29, owner: "revise model/card compare textbox to autosuggest as user types") the browser's own suggestions, from LocalBit's names
+const pickLists = () => `<datalist id="lb-models">${DATA.models.map(m => `<option value="${esc(m.name)}">`).join("")}</datalist>` +
+  `<datalist id="lb-cards">${DATA.gpus.map(g => `<option value="${esc(g.name)}">`).join("")}</datalist>`;
 function askBox(origin, model = "", hw = "") {
-  return `<form class="ask" method="get" action="${origin}/check"><input name="model" placeholder="Model - e.g. Llama 3.1 8B, qwen3:30b" value="${esc(model)}" aria-label="Model">
-<input name="hardware" placeholder="Card or Mac - e.g. RTX 4060, M4 Max, 12 GB" value="${esc(hw)}" aria-label="Hardware"><button>Check</button></form>`;
+  return `<form class="ask" method="get" action="${origin}/check"><input name="model" list="lb-models" autocomplete="off" placeholder="Model - e.g. Llama 3.1 8B, qwen3:30b" value="${esc(model)}" aria-label="Model">
+<input name="hardware" list="lb-cards" autocomplete="off" placeholder="Card or Mac - e.g. RTX 4060, M4 Max, 12 GB" value="${esc(hw)}" aria-label="Hardware"><button>Check</button></form>${pickLists()}`;
 }
 function home(origin) {
   const nMeas = new Set((measuredFile.measured || []).map(r => r.model)).size, k = communityCount();
@@ -572,7 +589,7 @@ function home(origin) {
 <div class="card">${askBox(origin)}<div class="hint">Try: <a href="${origin}/check?model=llama%203.1%208b&hardware=rtx%204060">Llama 3.1 8B on an RTX 4060</a> · <a href="${origin}/check?model=qwen3%2030b&hardware=rtx%204090">Qwen3 30B on an RTX 4090</a> · <a href="${origin}/check?model=llama%203.3%2070b&hardware=rtx%203090">Llama 3.3 70B on an RTX 3090</a></div>
 <div class="hint">Ask by URL - any model, any card: <code>${origin}/check?model=&lt;model&gt;&amp;hardware=&lt;card&gt;&amp;context=&lt;tokens&gt;</code> - e.g. <a href="${origin}/check?model=llama3.1:8b&amp;hardware=rtx%203060&amp;context=8192">llama3.1:8b on an RTX 3060</a> · JSON: <a href="${origin}/api/check?model=llama3.1:8b&amp;hardware=rtx%203060">/api/check</a> · names: <a href="${origin}/api/hardware">/api/hardware</a>, <a href="${origin}/api/models">/api/models</a></div></div>
 <div class="grid3" style="margin-top:22px">
-<div class="card"><h3>Live node</h3><p>RTX 3090, tested nightly. ${nMeas} models logged. <a href="${origin}/measured">Latest tested</a></p></div>
+<div class="card"><h3>Live node</h3><p>RTX 3090. ${nMeas} models logged. <a href="${origin}/measured">Latest tested</a></p></div>
 <div class="card"><h3>Your hardware</h3><p>Untested card or Mac? <a href="${origin}/test">Measure it</a> in 3 minutes.${k.results ? ` ${k.results} community results so far.` : ""}</p></div>
 <div class="card"><h3>Open data</h3><p>Every reading marked measured or estimated, with its date. CC BY 4.0, scripts on <a href="${siteFile.repo}">GitHub</a>.</p></div></div>
 <h2 id="agents">For AI agents</h2>
@@ -619,7 +636,7 @@ function testPage(origin) {
   const row = (cmd) => `<div class="cmd"><code>${esc(cmd)}</code><button type="button" class="copy" data-cmd="${esc(cmd)}">Copy</button></div>`;
   const line = (id, label, how, cmd, alt) => `<div class="os" id="${id}"><p style="margin:0 0 6px"><b>${label}</b> <span class="small">${how}</span></p>
 ${row(cmd)}${alt ? `<p style="margin:10px 0 6px" class="small">${alt[0]}</p>${row(alt[1])}` : ""}</div>`;
-  return page("Measure your hardware - LocalBit", `<h1>Measure your hardware</h1><p class="lede">3-5 minutes, same recipe as the node. Nothing is sent unless you say yes.</p>
+  return page("Measure your hardware - LocalBit", `<h1>Measure your hardware</h1><p class="lede">3-5 minutes, same recipe as the node.</p>
 <div class="card"><p style="margin-top:0" class="small">Needs <a href="https://ollama.com">Ollama</a> with a model pulled, and Python 3.8+.</p>
 ${line("os-mac", "Mac / Linux", "- open Terminal (⌘ Space, type Terminal), paste, press Enter", mac)}
 ${line("os-win", "Windows", "- open PowerShell (Start, type PowerShell), paste, press Enter", win, ["Command Prompt instead (the line starts with <code>C:\\...&gt;</code>, no <code>PS</code>)?", cmdp])}
@@ -719,7 +736,7 @@ function charts(ids, byModel, name, origin) {
   const sec = v => v < 10 ? v.toFixed(1) : String(Math.round(v));
   const cards = vals.map(v => { const m = DATA.models.find(x => x.id === v.id) || {};
     const size = m.params_b ? `${m.params_b}B parameters` + (m.active_b && m.active_b < m.params_b ? `, ${m.active_b}B active` : "") : "";
-    return `<section class="model" id="${esc(v.id)}"><h3><a href="${origin}/run/${esc(v.id)}/on/rtx-3090">${esc(name(v.id))}</a></h3><div class="mmeta">${esc(size)} · ${esc(v.r.quant || "")} · ${esc(v.r.ollama_tag || "")} · ${esc(v.r.date || "")}</div>
+    return `<section class="model" id="${esc(v.id)}"><h3><a href="${origin}/run/${esc(v.id)}/on/rtx-3090">${esc(name(v.id))}</a></h3><div class="mmeta">${esc(size)} · ${esc(v.r.quant || "")} · ${esc(v.r.ollama_tag || "")} · ${esc(longDate(v.r.date))}</div>
 ${row(ICON.speed, "Speed", "", v.speed.toFixed(0), "tokens/s", bar(v.speed, mx("speed"), "cy"), `300 words in about ${Math.max(1, Math.round(400 / v.speed))} s`, "cy")}
 ${v.q != null ? row(ICON.quality, "Quality", "", v.q, "% right", bar(v.q, 100, "ck"), ["math", "instructions", "facts", "code"].map(c => `${c} ${(v.qc || {})[c] || 0}/15`).join(" · "), "ck") : row(ICON.quality, "Quality", "", "-", "", `<span class="mb"></span>`, "first check runs tonight", "ck")}
 ${v.read != null ? row(ICON.read, "Reading", "lower is better", sec(v.read), "seconds", bar(v.read, mx("read"), "cr"), `wait for a 3,000-word document`, "cr") : ""}
@@ -739,8 +756,8 @@ ${v.wh != null ? row(ICON.power, "Energy", "lower is better", v.wh.toFixed(2), "
 }
 function comparePage(sp, origin) {
   const out = compare(sp);
-  const box = `<form class="ask" method="get" action="${origin}/compare"><input name="a_model" placeholder="Model" value="${esc(sp.a_model || "")}"><input name="a_hardware" placeholder="Card" value="${esc(sp.a_hardware || "")}">
-<span class="small" style="align-self:center;flex-basis:100%">versus</span><input name="b_model" placeholder="Other model (or leave)" value="${esc(sp.b_model || "")}"><input name="b_hardware" placeholder="Other card (or leave)" value="${esc(sp.b_hardware || "")}"><button>Compare</button></form>`;
+  const box = `<form class="ask" method="get" action="${origin}/compare"><input name="a_model" list="lb-models" autocomplete="off" placeholder="Model" value="${esc(sp.a_model || "")}"><input name="a_hardware" list="lb-cards" autocomplete="off" placeholder="Card" value="${esc(sp.a_hardware || "")}">
+<span class="small" style="align-self:center;flex-basis:100%">versus</span><input name="b_model" list="lb-models" autocomplete="off" placeholder="Other model (or leave)" value="${esc(sp.b_model || "")}"><input name="b_hardware" list="lb-cards" autocomplete="off" placeholder="Other card (or leave)" value="${esc(sp.b_hardware || "")}"><button>Compare</button></form>${pickLists()}`;
   if (out.error) return page("Compare - LocalBit", `<h1>Compare</h1><p class="lede">Two models on one card, or one model on two cards.</p><div class="card">${box}${sp.a_model ? `<p class="small">${esc(out.text)}</p>` : ""}</div>`, origin);
   const lines = out.text.split("\n");
   return page(`${lines[0].replace(/:$/, "")} - LocalBit`, `<h1>${esc(lines[0].replace(/ \(.*$/, ""))}</h1><p class="small">${esc((lines[0].match(/\((.*)\)/) || [])[1] || "")}</p>
@@ -750,8 +767,8 @@ function comparePage(sp, origin) {
 function logPage(origin) {
   const e = nodeEntries(50);
   return page("Node log - LocalBit", `<h1>Node log</h1><p class="lede" style="margin-bottom:6px">Readings from the field, newest first.</p>
-<p class="small" style="margin:0 0 18px">RTX 3090 node · runs nightly · <a href="${origin}/log.rss">RSS</a> · agents: <code>get_node_log</code></p>
-${e.length ? `<div class="models">${e.map(x => `<section class="model"><h3><a href="${origin}/measured#${esc(x.model_id)}">${esc(x.model)}</a></h3><span class="mmeta">${esc(x.date)}</span>
+<p class="small" style="margin:0 0 18px">RTX 3090 node · <a href="${origin}/log.rss">RSS</a> · agents: <code>get_node_log</code></p>
+${e.length ? `<div class="models">${e.map(x => `<section class="model"><h3><a href="${origin}/measured#${esc(x.model_id)}">${esc(x.model)}</a></h3><span class="mmeta">${esc(longDate(x.date))}</span>
 <div class="small" style="margin-top:4px">${x.gen_tps} tokens/s${x.quality_pct != null ? ` · ${x.quality_pct}% quality` : ""} · ${x.memory_gb} GB · ${x.read_4k_s ?? "-"} seconds to read 3,000 words · ${x.wh_per_answer ?? "-"} Wh per answer</div></section>`).join("")}</div>` : "<p>No readings yet.</p>"}`, origin);
 }
 function logRss(origin) {
@@ -771,12 +788,12 @@ function measuredPage(origin) {
   const body = ids.map(id => { const rs = byModel[id]; const mid = rs.find(x => x.context === 16384) || rs[0];
     return `<tr><td><a href="${origin}/run/${esc(id)}/on/rtx-3090">${esc(name(id))}</a><br><small>${esc(mid.ollama_tag || "")} · ${esc(mid.quant || "")}</small></td>` +
       `<td>${f(at(rs, 4096, "gen_tps"), 1)}</td><td>${f(at(rs, 16384, "gen_tps"), 1)}</td><td>${f(at(rs, 32768, "gen_tps"), 1)}</td>` +
-      `<td>${f(mid.quality_pct)}</td><td>${f(at(rs, 16384, "prompt_tps_4k"))}</td><td>${f(mid.gpu_mem_peak_gib, 1)}</td><td>${f(mid.power_w)}</td><td>${f(mid.tokens_per_joule, 2)}</td><td>${esc(mid.date || "")}</td></tr>`; }).join("");
+      `<td>${f(mid.quality_pct)}</td><td>${f(at(rs, 16384, "prompt_tps_4k"))}</td><td>${f(mid.gpu_mem_peak_gib, 1)}</td><td>${f(mid.power_w)}</td><td>${f(mid.tokens_per_joule, 2)}</td><td>${esc(longDate(mid.date))}</td></tr>`; }).join("");
   const any = rows[0] || {};
   const last = rows.map(r => r.date || "").sort().pop() || "";
   return page("Latest Models Tested - LocalBit", `<h1>Latest Models Tested</h1>
 <p class="lede" style="margin-bottom:6px">A live in-field node.</p>
-<p class="small" style="margin:0 0 20px">RTX 3090 · 24 GB · ${esc(any.runtime || "Ollama")} · ${ids.length} model${ids.length === 1 ? "" : "s"} logged · last run ${esc(last)} · runs nightly</p>
+<p class="small" style="margin:0 0 20px">RTX 3090 · 24 GB · ${esc(any.runtime || "Ollama")} · ${ids.length} model${ids.length === 1 ? "" : "s"} logged · last run ${esc(longDate(last))}</p>
 ${ids.length ? charts(ids, byModel, name, origin) : ""}
 ${ids.length ? `<details class="card"><summary>All the numbers as a table</summary><div class="scroll"><table class="meas">
 <thead><tr><th rowspan="2">Model</th><th colspan="3" style="text-align:center">Tokens/s by context</th><th rowspan="2">Quality<br>% right</th><th rowspan="2">Prompt<br>tokens/s</th><th rowspan="2">Memory<br>GB</th><th rowspan="2">Power<br>W</th><th rowspan="2">Tokens<br>per joule</th><th rowspan="2">Date</th></tr><tr><th>4K</th><th>16K</th><th>32K</th></tr></thead>
