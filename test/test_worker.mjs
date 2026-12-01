@@ -230,6 +230,13 @@ check("the log holds what was asked and the agent's name - and no address", flat
   check("/stats counts real questions without crawlers, monitoring probes or the owner's test", "real_questions" in j && "probe_calls" in j && "real_unknown" in j && /localbit-self-test/.test(real) && /probe/.test(real) && /ClaudeBot/.test(real), real.slice(0, 200));
   const unk = sqls.find(s => /verdict = 'unknown' OR model_id LIKE 'generic%'/.test(s)) || "";
   check("the old 'couldn't answer' list leaves out the owner's test too", /localbit-self-test/.test(unk)); }
+// (Nov 30, Cloudflare: 92% of the free daily D1 reads) the home screen's brief view reads the calls three times, not twenty
+{ const sqls = []; const envB = { STATS_KEY: "k", DB: { prepare: sql => { sqls.push(sql); return { bind: () => ({ all: async () => ({ results: [] }), run: async () => {} }) }; } } };
+  const r = await worker.fetch(new Request("https://localbit.example.workers.dev/stats?brief=1", { headers: { authorization: "Bearer k" } }), envB, { waitUntil() {} });
+  const j = await r.json();
+  check("/stats?brief=1: the week by day, the top agents and the reports - three queries", r.status === 200 && j.brief === true && "by_day" in j && "by_agent" in j && "recent_reports" in j && sqls.length === 3, sqls.length);
+  const r2 = await worker.fetch(new Request("https://localbit.example.workers.dev/stats?brief=1"), envB, { waitUntil() {} });
+  check("/stats?brief=1 without the key is refused", r2.status === 403, r2.status); }
 { const [, jl] = await rpc({ jsonrpc: "2.0", id: 140, method: "tools/list" });
   const cf = jl.result.tools.find(x => x.name === "check_fit").outputSchema.properties;
   check("check_fit's output schema allows every basis it returns, and the family answer's fields", cf.basis.enum.includes("community") && cf.sizes && "largest_that_fits" in cf); }

@@ -841,6 +841,13 @@ async function stats(request, env) {
   const days = Math.min(90, Math.max(1, +new URL(request.url).searchParams.get("days") || 7));
   const since = new Date(Date.now() - days * 86400000).toISOString();
   const q = (sql) => env.DB.prepare(sql).bind(since).all().then(r => r.results);
+  // (Nov 30, Cloudflare: 92% of the free daily D1 reads) every query below reads the whole window of calls - about 20 passes. The
+  // owner's home screen only needs the week's count, the top agent and the reports: ?brief=1 answers with those three passes.
+  if (new URL(request.url).searchParams.get("brief") === "1")
+    return json({ days, brief: true,
+      by_day: await q("SELECT substr(ts,1,10) day, count(*) n FROM calls WHERE ts >= ? GROUP BY day ORDER BY day"),
+      by_agent: await q(`SELECT coalesce(nullif(client,''), ua) agent, count(*) n FROM calls WHERE ts >= ? AND ${NOT_CRAWL} GROUP BY agent ORDER BY n DESC LIMIT 3`),
+      recent_reports: await q("SELECT ts, problem FROM reports WHERE ts >= ? ORDER BY ts DESC LIMIT 25").catch(() => []) });
   // (Nov 25, owner: "yes add that") estimate vs measured for every measured model: drift over 10% means the formula needs a look
   const drift = (measuredFile.measured || []).map(r => { const m = DATA.models.find(x => x.id === r.model), g = DATA.gpus.find(x => x.id === r.gpu);
     if (!m || !g || !r.gen_tps) return null; const e = estimate(m, g, { context: r.context, quant: r.quant }, DATA.quants);

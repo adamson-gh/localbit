@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- /stats?brief=1: the week by day, the top agents and the reports in three queries - the owner's home screen used the full /stats (about 20 passes over the week's calls) and pushed the free plan's daily D1 reads to 92%.
 - CI installs requests before the tests (the bench test failed on GitHub's runner without it).
 - Two more models: Gemma 4 26B-A4B (gemma4:26b) and Qwen3 30B-A3B Instruct 2507. The memory estimate handles Gemma 4's cache layout: its sliding-window layers have their own KV head count (kv_heads_swa) and its global layers keep one shared tensor for K and V (k_eq_v).
 - The test node never removes the machine owner's assistant model after a test, even when the node downloaded it.
