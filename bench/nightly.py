@@ -152,6 +152,20 @@ def main():
                 R.restore_assistant()
         except Exception as e:
             st["problems"].append("fresh-agent test error: " + type(e).__name__)
+    # (Dec 3, LocalSig plan #315) finish loading LocalSig's 3-week outage backfill, 60k rows a night (D1's daily write limit);
+    # a no-op once every day is loaded. Prints counts only.
+    sig = ROOT.parent / "localsig" / "scripts" / "archive_backfill.mjs"
+    if sig.exists():
+        try:
+            r = subprocess.run("node scripts/archive_backfill.mjs load 60000", cwd=sig.parent.parent, shell=True, capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=1800, stdin=subprocess.DEVNULL)
+            line = next((x for x in (r.stdout or "").splitlines() if x.startswith("AT backfill")), "")
+            st["localsig_backfill"] = line[3:] if line else "no result"
+            if r.returncode or not line:
+                st["problems"].append("LocalSig backfill load failed")
+            say("localsig backfill:", st["localsig_backfill"])
+        except Exception as e:
+            st["problems"].append("LocalSig backfill error: " + type(e).__name__)
     st["finished"] = datetime.now().isoformat(timespec="seconds")
     STATUS.write_text(json.dumps(st, indent=1), encoding="utf-8")
     say("nightly done:", "ok" if not st["problems"] else "; ".join(st["problems"]))
