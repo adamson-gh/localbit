@@ -226,7 +226,7 @@ function checkFit(args) {
   if (!m.verified && m.matched === "known") lines.push("Note: this model's specifications are from its published config and not yet re-checked.");
   const url = m.matched === "known" && g.matched === "known" && !g.cards ? `${SITE}/run/${m.id}/on/${g.id}` :
     `${SITE}/check?model=${encodeURIComponent(args.model)}&hardware=${encodeURIComponent(args.hardware)}`;
-  // (Dec 3, David: "go ahead and build it") API or your own card: the same model hosted vs. this card's electricity
+  // (Dec 3, owner: "go ahead and build it") API or your own card: the same model hosted vs. this card's electricity
   const cc = e.verdict !== "does_not_fit" && m.matched === "known" && g.matched === "known" ? costCompare({ model: m, gpu: g,
     tps: meas ? meas.gen_tokens_per_s : comm ? comm.gen_tokens_per_s : e.gen_tokens_per_s, tpsBasis: meas ? "measured" : comm ? "measured by the community" : "estimated",
     measured: DATA.measured, price: PRICE.rows[m.id], opts: args }) : null;

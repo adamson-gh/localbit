@@ -1,5 +1,5 @@
 // LocalBit: "API or your own card?" - what generating with a model costs on a card in electricity, against the same model's
-// hosted API price, and when the card pays for itself. (Dec 3, 2026, David: "go ahead and build it" - the rule read back at 00:04.)
+// hosted API price, and when the card pays for itself. (Dec 3, 2026, owner: "go ahead and build it" - the rule read back at 00:04.)
 // Output tokens only (that's what a card spends its time on). Every number says where it came from; the API often wins, and
 // the answer says so.
 

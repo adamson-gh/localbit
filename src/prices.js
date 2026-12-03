@@ -1,5 +1,5 @@
 // LocalBit: hosted API prices for the open models it knows - the same model someone else runs - kept as a history.
-// (Dec 3, 2026, David: "go ahead and build it") Once a day the Worker's scheduled run reads OpenRouter's public model list
+// (Dec 3, 2026, owner: "go ahead and build it") Once a day the Worker's scheduled run reads OpenRouter's public model list
 // (GET https://openrouter.ai/api/v1/models - no key, prices in USD per token) and saves a model's price only when it changes.
 // Which OpenRouter model is "the same model" is set by hand in data/models.json ("openrouter" on each model), never guessed.
 // Skipped: router entries (price -1) and ":free" / ":batch" variants. A list that comes back broken - fewer than half of the
