@@ -520,5 +520,17 @@
    "source": "LocalBit's own test machine, median of 300 replies",
    "date": "2026-11-25"
   }
+ ],
+ "not_local": [
+  {
+   "match": [
+    "qwen 4",
+    "qwen4",
+    "qwen-4"
+   ],
+   "text": "Qwen 4: Qwen4-Max (released Nov 16, 2026, about 2.4 trillion parameters) is far too big for any home card. The home-size Qwen 4 27B was announced on Sept 22, 2026 with no specs or release date yet - LocalBit will size it once its weights are out.",
+   "source": "Alibaba Cloud press release, Nov 16, 2026; Apsara Conference, Sept 22, 2026",
+   "as_of": "2026-12-02"
+  }
  ]
 }

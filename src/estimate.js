@@ -115,7 +115,10 @@ export function findModel(q, models) {
   const m = norm(q).match(/(\d+(?:\.\d+)?)\s*b\b/);
   if (m) {   // "some 13B model" - size known, design not: a typical dense model of that size
     const p = +m[1];
-    return { id: "generic-" + m[1] + "b", name: m[1] + "B model (design not known to LocalBit)", params_b: p, generic_kv_bytes_per_token_f16: Math.round(40000 * Math.sqrt(p)), matched: "generic" };
+    // (Dec 2, LocalBit's asks: "llama 3.3 11B" x3 - Llama 3.3 has no 11B) a known family asked in a size it doesn't come in: name its sizes
+    const base = String(q).replace(/(\d+(?:\.\d+)?)\s*b\b/i, "").trim(), fam = base ? familyOf(base, models) : [];
+    return { id: "generic-" + m[1] + "b", name: m[1] + "B model (design not known to LocalBit)", params_b: p, generic_kv_bytes_per_token_f16: Math.round(40000 * Math.sqrt(p)), matched: "generic",
+             ...(fam.length ? { family_asked: base, family_sizes: fam.map(x => x.name) } : {}) };
   }
   return null;
 }

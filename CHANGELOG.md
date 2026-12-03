@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- A family asked in a size it doesn't come in ("llama 3.3 11B") says which sizes it does come in before the rough estimate.
+- Models that are announced or too big for a home card (Qwen 4) get a plain answer with its source instead of "unknown" (`not_local` in data/models.json).
 - /stats?brief=1: the week by day, the top agents and the reports in three queries - the owner's home screen used the full /stats (about 20 passes over the week's calls) and pushed the free plan's daily D1 reads to 92%.
 - CI installs requests before the tests (the bench test failed on GitHub's runner without it).
 - Two more models: Gemma 4 26B-A4B (gemma4:26b) and Qwen3 30B-A3B Instruct 2507. The memory estimate handles Gemma 4's cache layout: its sliding-window layers have their own KV head count (kv_heads_swa) and its global layers keep one shared tensor for K and V (k_eq_v).

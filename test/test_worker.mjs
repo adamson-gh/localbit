@@ -29,6 +29,15 @@ check("answers say when the data is current as of (text and JSON), and when the 
   check("the test page subtitle has no 'Nothing is sent unless you say yes.'", !/Nothing is sent unless you say yes\./.test(ts)); }
 [st, j] = await rpc({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "check_fit", arguments: { model: "Llama 3.3 70B", hardware: "rtx 3090" } } });
 check("70B on a 3090: doesn't fit, partly on the processor, with ways forward", j.result.structuredContent.verdict === "does_not_fit" && j.result.structuredContent.partly_on_cpu && j.result.structuredContent.suggestions.length > 0, j.result.structuredContent);
+// (Dec 2, LocalBit's own asks) a family in a size it doesn't come in, and a model that's announced or too big for a home card
+[st, j] = await rpc({ jsonrpc: "2.0", id: 41, method: "tools/call", params: { name: "check_fit", arguments: { model: "llama 3.3 11B", hardware: "rtx 3090" } } });
+check("'llama 3.3 11B': says Llama 3.3 is known only as 70B before the rough estimate", /knows llama 3\.3 only as Llama 3\.3 70B - not 11B/i.test(j.result.content[0].text), j.result.content[0].text.slice(0, 200));
+[st, j] = await rpc({ jsonrpc: "2.0", id: 42, method: "tools/call", params: { name: "check_fit", arguments: { model: "Qwen 4", hardware: "Rtx 4070" } } });
+check("'Qwen 4': a plain answer (too big / not out yet) with its source, not 'unknown'", !j.result.isError && /Qwen4-Max/.test(j.result.content[0].text) && /Source:/.test(j.result.content[0].text), j.result);
+[st, j] = await rpc({ jsonrpc: "2.0", id: 43, method: "tools/call", params: { name: "check_fit", arguments: { model: "qwen 4 27b", hardware: "rtx 3090" } } });
+check("'qwen 4 27b': the same plain answer, not a generic 27B guess", /not out yet|no specs or release date/.test(j.result.content[0].text), j.result.content[0].text.slice(0, 160));
+[st, j] = await rpc({ jsonrpc: "2.0", id: 44, method: "tools/call", params: { name: "check_fit", arguments: { model: "qwen 4b", hardware: "rtx 3090" } } });
+check("'qwen 4b' isn't Qwen 4", !/Qwen4-Max/.test(j.result.content[0].text), j.result.content[0].text.slice(0, 160));
 [st, j] = await rpc({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "check_fit", arguments: { model: "made-up-model", hardware: "made-up card" } } });
 check("unknown model and card: an error answer that says what to try", j.result.isError === true && /Add its size/.test(j.result.content[0].text) && /list_known/.test(j.result.content[0].text), j.result);
 [st, j] = await rpc({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "suggest_models", arguments: { hardware: "16 GB" } } });

@@ -14,6 +14,8 @@ import { findModel, findGpu, estimate, measuredFor, suggestions, suggestModels, 
 const VERSION = "0.5.1";
 const SITE = siteFile.site;
 const OWNER = { name: siteFile.owner, url: siteFile.owner_url };
+const NOT_LOCAL = modelsFile.not_local || [];   // (Dec 2) announced, or too big for a home card - answered plainly
+const notLocal = q => { const s = String(q || "").toLowerCase().replace(/\s+/g, " ").trim(); return NOT_LOCAL.find(n => n.match.some(k => s === k || s.startsWith(k + " ") || s.startsWith(k + "-"))) || null; };
 const DATA = { models: modelsFile.models, quants: modelsFile.quants, measured: [...(measuredFile.measured || []), ...modelsFile.measured], gpus: gpusFile.gpus };
 // When the data was last checked: specs = the cards and models files; measured = the newest overnight result.
 const AS_OF = { specs: [gpusFile.updated, modelsFile.updated].filter(Boolean).sort().pop() || null,
@@ -141,6 +143,9 @@ function checkFit(args) {
              data: { missing: miss }, log: { verdict: "missing_args" } };
   }
   const m = findModel(args.model, DATA.models), g = findGpu(args.hardware, DATA.gpus);
+  const nl = (!m || m.matched === "generic") ? notLocal(args.model) : null;   // "qwen 4 27b" too, not a generic 27B guess
+  if (nl) return { text: nl.text + `\nSource: ${nl.source} (as of ${nl.as_of}). ${asOfText()}`, data: { model_found: "not_local", note: nl.text, source: nl.source },
+                   log: { gpu_id: g && g.id, verdict: "not_local" } };
   if (!m || !g) {
     const fam = !m ? familyOf(args.model, DATA.models) : [];
     // (Nov 26: "Qwen 2.5 on an RTX 4070" got "ask again with the size") answer every size at once and name the largest that fits
@@ -188,7 +193,8 @@ function checkFit(args) {
   if (m.matched === "generic" || g.matched === "generic") lines.push("Note: estimated from size alone - give the exact model or card name for a closer answer.");
   // (Nov 26, fresh-agent test: a small model read the size-only estimate as a real answer) say so first, in plain words
   if (m.matched === "generic") { const near = closest(String(args.model), DATA.models);
-    lines.unshift(`LocalBit doesn't know the model "${String(args.model).slice(0, 60)}" - this is a rough estimate for a typical ${m.params_b}B model, not that model's own design.${near.length ? " Closest known: " + near.join(", ") + "." : ""}`); }
+    lines.unshift(m.family_sizes ? `"${String(args.model).slice(0, 60)}": LocalBit knows ${m.family_asked} only as ${m.family_sizes.join(", ")} - not ${m.params_b}B. Below is a rough estimate for a typical ${m.params_b}B model; ask with one of those names for the real answer.`
+      : `LocalBit doesn't know the model "${String(args.model).slice(0, 60)}" - this is a rough estimate for a typical ${m.params_b}B model, not that model's own design.${near.length ? " Closest known: " + near.join(", ") + "." : ""}`); }
   if (!m.verified && m.matched === "known") lines.push("Note: this model's specifications are from its published config and not yet re-checked.");
   const url = m.matched === "known" && g.matched === "known" && !g.cards ? `${SITE}/run/${m.id}/on/${g.id}` :
     `${SITE}/check?model=${encodeURIComponent(args.model)}&hardware=${encodeURIComponent(args.hardware)}`;
