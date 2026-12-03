@@ -17,7 +17,7 @@ await new Promise(r => p.on("close", r));
 const got = buf.trim().split("\n").map(l => JSON.parse(l));
 check("four answers: three requests and the bad line, none for the notification", got.length === 4, got.map(g => g.id));
 check("initialize names the server", got[0].result && got[0].result.serverInfo && got[0].result.serverInfo.name === "localbit", got[0]);
-check("tools/list: all 10 tools", got[1].result && got[1].result.tools.length === 10, got[1]);
+check("tools/list: all 11 tools", got[1].result && got[1].result.tools.length === 11, got[1]);
 check("a tool call answers from the bundled data", got[2].result && /Llama 3\.1 8B on .*RTX 4060/.test(got[2].result.content[0].text), got[2]);
 check("a bad line gets a parse error", got[3].error && got[3].error.code === -32700, got[3]);
 console.log(`\n${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

@@ -14,7 +14,7 @@ check("initialize: the version asked for, tools offered, a name", st === 200 && 
 [st] = await rpc({ jsonrpc: "2.0", method: "notifications/initialized" });
 check("a notification gets 202 and no body", st === 202, st);
 [st, j] = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-check("ten tools: eight read-only answers, report_issue and submit_result; names are verb_noun", j.result.tools.length === 10 && j.result.tools.filter(t => t.annotations.readOnlyHint).length === 8 &&
+check("eleven tools: nine read-only answers, report_issue and submit_result; names are verb_noun (Dec 3: + cost_compare)", j.result.tools.length === 11 && j.result.tools.filter(t => t.annotations.readOnlyHint).length === 9 &&
       j.result.tools.every(t => /^[a-z]+_[a-z_]+$/.test(t.name)) && !j.result.tools.some(t => t.name === "compare" || t.name === "node_log") && j.result.tools.some(t => t.name === "report_issue" && !t.annotations.readOnlyHint), j.result.tools.map(t => t.name));
 [st, j] = await rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "check_fit", arguments: { model: "qwen3.8:27b", hardware: "RTX 3090", context: 16384 } } });
 const sc = j.result.structuredContent;
@@ -141,7 +141,7 @@ check("the log holds what was asked and the agent's name - and no address", flat
   const est = await c({ model: "llama 3.1 8b", hardware: "rtx 4060" });
   check("estimates come with a likely range and a page to cite", /likely \d+(\.\d)?-\d+/.test(est.content[0].text) && est.structuredContent.gen_tokens_per_s_range.length === 2 && /\/run\/llama-3\.1-8b\/on\/rtx-4060$/.test(est.structuredContent.source_url), est.content[0].text);
   const [sl, jl] = await rpc({ jsonrpc: "2.0", id: 91, method: "tools/list" });
-  check("tools declare what they return (outputSchema) and the intro names every tool", jl.result.tools.filter(x => x.outputSchema).length === 6);
+  check("tools declare what they return (outputSchema) and the intro names every tool", jl.result.tools.filter(x => x.outputSchema).length === 7);   // (Dec 3) + cost_compare
   const [si, ji] = await rpc({ jsonrpc: "2.0", id: 92, method: "initialize", params: { protocolVersion: "2025-06-18", clientInfo: { name: "made-up", version: "1" }, capabilities: {} } });
   check("...", ["check_fit", "compare_setups", "suggest_models", "get_node_log", "list_known", "report_issue", "get_status"].every(n => ji.result.instructions.includes(n)), ji.result.instructions); }
 { const badDB = { prepare: () => { throw new Error("made-up database outage"); } };

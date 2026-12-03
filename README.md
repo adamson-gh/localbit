@@ -12,6 +12,7 @@ real results exist. Every answer says which.
   - `suggest_models(hardware, context?, min_tokens_per_s?)` - the largest known models that fit
   - `compare_setups(a_model, a_hardware, b_model?, b_hardware?)` - two models on one card, or one model on two cards
   - `list_known(kind, query?, limit?, offset?)` - models or hardware LocalBit has specs for, filtered and paged
+  - `cost_compare(model, hardware, card_price?, electricity_cents?)` - API or your own card: the same model's hosted price (OpenRouter, checked daily, kept as a history) against the card's electricity, and when the card pays for itself
   - `get_details(name)` · `get_node_log(limit?)` - one model or card in full; the newest measurements from the RTX 3090 node
   - `get_test_kit()` · `submit_result(...)` - measure your own machine and share the result
   - `report_issue(problem, ...)` - tell LocalBit an answer was wrong, with what you actually saw

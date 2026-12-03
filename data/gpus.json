@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-26",
+ "updated": "2026-12-03",
  "_about": "Graphics cards and unified-memory computers LocalBit knows. vram_gb = memory a model can use; bandwidth_gbs = memory bandwidth from the maker's spec sheet (GB/s), which sets generation speed. Apple machines: the GPU can use about 75% of unified memory by default (usable_fraction). Add a row when a card is missing.",
  "gpus": [
   {
@@ -11,7 +11,8 @@
    "aliases": [
     "5090",
     "rtx 5090"
-   ]
+   ],
+   "board_power_w": 575
   },
   {
    "id": "rtx-5080",
@@ -22,7 +23,8 @@
    "aliases": [
     "5080",
     "rtx 5080"
-   ]
+   ],
+   "board_power_w": 360
   },
   {
    "id": "rtx-5070-ti",
@@ -33,7 +35,8 @@
    "aliases": [
     "5070 ti",
     "rtx 5070 ti"
-   ]
+   ],
+   "board_power_w": 300
   },
   {
    "id": "rtx-5070",
@@ -44,7 +47,8 @@
    "aliases": [
     "5070",
     "rtx 5070"
-   ]
+   ],
+   "board_power_w": 250
   },
   {
    "id": "rtx-5060-ti-16",
@@ -56,7 +60,8 @@
     "5060 ti",
     "5060 ti 16gb",
     "rtx 5060 ti"
-   ]
+   ],
+   "board_power_w": 180
   },
   {
    "id": "rtx-4090",
@@ -67,7 +72,8 @@
    "aliases": [
     "4090",
     "rtx 4090"
-   ]
+   ],
+   "board_power_w": 450
   },
   {
    "id": "rtx-4080-super",
@@ -78,7 +84,8 @@
    "aliases": [
     "4080 super",
     "rtx 4080 super"
-   ]
+   ],
+   "board_power_w": 320
   },
   {
    "id": "rtx-4080",
@@ -89,7 +96,8 @@
    "aliases": [
     "4080",
     "rtx 4080"
-   ]
+   ],
+   "board_power_w": 320
   },
   {
    "id": "rtx-4070-ti-super",
@@ -100,7 +108,8 @@
    "aliases": [
     "4070 ti super",
     "rtx 4070 ti super"
-   ]
+   ],
+   "board_power_w": 285
   },
   {
    "id": "rtx-4070-ti",
@@ -112,7 +121,8 @@
     "4070 ti",
     "rtx 4070 ti",
     "4070ti"
-   ]
+   ],
+   "board_power_w": 285
   },
   {
    "id": "rtx-4070-super",
@@ -123,7 +133,8 @@
    "aliases": [
     "4070 super",
     "rtx 4070 super"
-   ]
+   ],
+   "board_power_w": 220
   },
   {
    "id": "rtx-4070",
@@ -134,7 +145,8 @@
    "aliases": [
     "4070",
     "rtx 4070"
-   ]
+   ],
+   "board_power_w": 200
   },
   {
    "id": "rtx-4060-ti-16",
@@ -145,7 +157,8 @@
    "aliases": [
     "4060 ti 16gb",
     "4060 ti 16"
-   ]
+   ],
+   "board_power_w": 165
   },
   {
    "id": "rtx-4060-ti-8",
@@ -156,7 +169,8 @@
    "aliases": [
     "4060 ti",
     "4060 ti 8gb"
-   ]
+   ],
+   "board_power_w": 160
   },
   {
    "id": "rtx-4060",
@@ -167,7 +181,8 @@
    "aliases": [
     "4060",
     "rtx 4060"
-   ]
+   ],
+   "board_power_w": 115
   },
   {
    "id": "rtx-3090-ti",
@@ -178,7 +193,8 @@
    "aliases": [
     "3090 ti",
     "rtx 3090 ti"
-   ]
+   ],
+   "board_power_w": 450
   },
   {
    "id": "rtx-3090",
@@ -189,7 +205,8 @@
    "aliases": [
     "3090",
     "rtx 3090"
-   ]
+   ],
+   "board_power_w": 350
   },
   {
    "id": "rtx-3080-12",
@@ -199,7 +216,8 @@
    "bandwidth_gbs": 912,
    "aliases": [
     "3080 12gb"
-   ]
+   ],
+   "board_power_w": 350
   },
   {
    "id": "rtx-3080",
@@ -211,7 +229,8 @@
     "3080",
     "rtx 3080",
     "3080 10gb"
-   ]
+   ],
+   "board_power_w": 320
   },
   {
    "id": "rtx-3070",
@@ -222,7 +241,8 @@
    "aliases": [
     "3070",
     "rtx 3070"
-   ]
+   ],
+   "board_power_w": 220
   },
   {
    "id": "rtx-3060-ti",
@@ -233,7 +253,8 @@
    "aliases": [
     "3060 ti",
     "rtx 3060 ti"
-   ]
+   ],
+   "board_power_w": 200
   },
   {
    "id": "rtx-3060-12",
@@ -245,7 +266,8 @@
     "3060",
     "rtx 3060",
     "3060 12gb"
-   ]
+   ],
+   "board_power_w": 170
   },
   {
    "id": "gtx-1660-super",
@@ -256,7 +278,8 @@
    "aliases": [
     "1660 super",
     "gtx 1660 super"
-   ]
+   ],
+   "board_power_w": 125
   },
   {
    "id": "rx-9070-xt",
@@ -267,7 +290,8 @@
    "aliases": [
     "9070 xt",
     "rx 9070 xt"
-   ]
+   ],
+   "board_power_w": 304
   },
   {
    "id": "rx-7900-xtx",
@@ -278,7 +302,8 @@
    "aliases": [
     "7900 xtx",
     "rx 7900 xtx"
-   ]
+   ],
+   "board_power_w": 355
   },
   {
    "id": "rx-7900-xt",
@@ -289,7 +314,8 @@
    "aliases": [
     "7900 xt",
     "rx 7900 xt"
-   ]
+   ],
+   "board_power_w": 315
   },
   {
    "id": "arc-b580",
@@ -300,7 +326,8 @@
    "aliases": [
     "b580",
     "arc b580"
-   ]
+   ],
+   "board_power_w": 190
   },
   {
    "id": "m4-max-128",
@@ -381,7 +408,8 @@
    "aliases": [
     "2080 ti",
     "rtx 2080ti"
-   ]
+   ],
+   "board_power_w": 250
   },
   {
    "id": "rtx-2080-super",
@@ -391,7 +419,8 @@
    "bandwidth_gbs": 496,
    "aliases": [
     "2080 super"
-   ]
+   ],
+   "board_power_w": 250
   },
   {
    "id": "rtx-2080",
@@ -402,7 +431,8 @@
    "aliases": [
     "2080",
     "rtx 2080"
-   ]
+   ],
+   "board_power_w": 215
   },
   {
    "id": "rtx-2070-super",
@@ -412,7 +442,8 @@
    "bandwidth_gbs": 448,
    "aliases": [
     "2070 super"
-   ]
+   ],
+   "board_power_w": 215
   },
   {
    "id": "rtx-2070",
@@ -423,7 +454,8 @@
    "aliases": [
     "2070",
     "rtx 2070"
-   ]
+   ],
+   "board_power_w": 175
   },
   {
    "id": "rtx-2060-12",
@@ -433,7 +465,8 @@
    "bandwidth_gbs": 360,
    "aliases": [
     "2060 12gb"
-   ]
+   ],
+   "board_power_w": 184
   },
   {
    "id": "rtx-2060",
@@ -444,7 +477,8 @@
    "aliases": [
     "2060",
     "rtx 2060"
-   ]
+   ],
+   "board_power_w": 160
   },
   {
    "id": "rtx-3050",
@@ -455,7 +489,8 @@
    "aliases": [
     "3050",
     "rtx 3050"
-   ]
+   ],
+   "board_power_w": 130
   },
   {
    "id": "gtx-1080-ti",
@@ -466,7 +501,8 @@
    "aliases": [
     "1080 ti",
     "gtx 1080ti"
-   ]
+   ],
+   "board_power_w": 250
   },
   {
    "id": "gtx-1080",
@@ -477,7 +513,8 @@
    "aliases": [
     "1080",
     "gtx 1080"
-   ]
+   ],
+   "board_power_w": 180
   },
   {
    "id": "gtx-1070",
@@ -488,7 +525,8 @@
    "aliases": [
     "1070",
     "gtx 1070"
-   ]
+   ],
+   "board_power_w": 150
   },
   {
    "id": "rx-9070",
@@ -499,7 +537,8 @@
    "aliases": [
     "rx 9070",
     "9070"
-   ]
+   ],
+   "board_power_w": 220
   },
   {
    "id": "rx-7800-xt",
@@ -510,7 +549,8 @@
    "aliases": [
     "7800 xt",
     "rx 7800xt"
-   ]
+   ],
+   "board_power_w": 263
   },
   {
    "id": "rx-7700-xt",
@@ -520,7 +560,8 @@
    "bandwidth_gbs": 432,
    "aliases": [
     "7700 xt"
-   ]
+   ],
+   "board_power_w": 245
   },
   {
    "id": "rx-7600",
@@ -531,7 +572,8 @@
    "aliases": [
     "rx 7600",
     "7600"
-   ]
+   ],
+   "board_power_w": 165
   },
   {
    "id": "rx-6800-xt",
@@ -542,7 +584,8 @@
    "aliases": [
     "6800 xt",
     "rx 6800xt"
-   ]
+   ],
+   "board_power_w": 300
   },
   {
    "id": "rx-6800",
@@ -553,7 +596,8 @@
    "aliases": [
     "rx 6800",
     "6800"
-   ]
+   ],
+   "board_power_w": 250
   },
   {
    "id": "rx-6700-xt",
@@ -564,7 +608,8 @@
    "aliases": [
     "6700 xt",
     "rx 6700xt"
-   ]
+   ],
+   "board_power_w": 230
   },
   {
    "id": "rx-6600",
@@ -575,7 +620,8 @@
    "aliases": [
     "rx 6600",
     "6600"
-   ]
+   ],
+   "board_power_w": 132
   },
   {
    "id": "arc-a770",
@@ -586,7 +632,8 @@
    "aliases": [
     "arc a770",
     "a770"
-   ]
+   ],
+   "board_power_w": 225
   },
   {
    "id": "arc-a750",
@@ -597,7 +644,9 @@
    "aliases": [
     "arc a750",
     "a750"
-   ]
+   ],
+   "board_power_w": 225
   }
- ]
+ ],
+ "_board_power": "board_power_w: the maker's rated board power (reference spec), not measured - LocalBit uses 85% of it as the draw while generating (the RTX 3090 node measured ~291 W of 350 W). Added Dec 3, 2026."
 }

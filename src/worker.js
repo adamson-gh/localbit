@@ -3,6 +3,8 @@
 // web pages per model and card (/run/<model>/on/<card>), /llms.txt and /sitemap.xml.
 // Every call is logged to D1 (env.DB) with what was asked - never an IP address or anything personal. /stats is for the owner.
 import modelsFile from "../data/models.json" with { type: "json" };
+import { compare as costCompare } from "./cost.js";
+import { updatePrices } from "./prices.js";
 import gpusFile from "../data/gpus.json" with { type: "json" };
 import measuredFile from "../data/measured.json" with { type: "json" };
 import siteFile from "../config/site.json" with { type: "json" };
@@ -14,6 +16,16 @@ import { findModel, findGpu, estimate, measuredFor, suggestions, suggestModels, 
 const VERSION = "0.5.1";
 const SITE = siteFile.site;
 const OWNER = { name: siteFile.owner, url: siteFile.owner_url };
+// (Dec 3) the latest hosted price per model, read from D1 at most once an hour per Worker instance (one small query)
+const PRICE = { at: 0, rows: {} };
+async function loadPrices(env) {
+  if (Date.now() - PRICE.at < 3600e3 || !env || !env.DB) return;
+  PRICE.at = Date.now();
+  try {
+    const r = await env.DB.prepare("SELECT p.model_id, p.source_id, p.input_per_m, p.output_per_m, p.last_seen FROM api_price p JOIN (SELECT model_id, max(first_seen) f FROM api_price GROUP BY model_id) q ON p.model_id = q.model_id AND p.first_seen = q.f").all();
+    PRICE.rows = Object.fromEntries((r.results || []).map(x => [x.model_id, x]));
+  } catch { /* no prices yet - answers leave the API-or-own-card part out */ }
+}
 const NOT_LOCAL = modelsFile.not_local || [];   // (Dec 2) announced, or too big for a home card - answered plainly
 const notLocal = q => { const s = String(q || "").toLowerCase().replace(/\s+/g, " ").trim(); return NOT_LOCAL.find(n => n.match.some(k => s === k || s.startsWith(k + " ") || s.startsWith(k + "-"))) || null; };
 const DATA = { models: modelsFile.models, quants: modelsFile.quants, measured: [...(measuredFile.measured || []), ...modelsFile.measured], gpus: gpusFile.gpus };
@@ -44,7 +56,7 @@ const KNOWN_AGENTS = ["ChatGPT-User", "OAI-SearchBot", "GPTBot", "Claude-User", 
 
 const INSTRUCTIONS = "LocalBit answers whether a local AI model will run on a graphics card, several cards ('2x RTX 3090') or a Mac, how much memory " +
   "it needs and how fast it will generate. check_fit for one model on one setup; compare_setups for two models or two setups; suggest_models for what fits; " +
-  "get_node_log for the newest measurements from LocalBit's RTX 3090 node; list_known for exact names and ids (filter with query); get_status to follow up a submission or report by its receipt. Every answer says estimated (with a likely " +
+  "cost_compare for whether a hosted API or your own card is cheaper for a model; get_node_log for the newest measurements from LocalBit's RTX 3090 node; list_known for exact names and ids (filter with query); get_status to follow up a submission or report by its receipt. Every answer says estimated (with a likely " +
   "range) or measured, how current the data is, and links a page to cite (source_url). If an answer turns out wrong, call report_issue with what was seen.";
 
 const S = (props, extra = {}) => ({ type: "object", properties: props, ...extra });
@@ -59,6 +71,10 @@ const OUT = {
   compare_setups: S({ a: { type: "object" }, b: { type: "object" }, a_node: { type: ["object", "null"] }, b_node: { type: ["object", "null"] } }),
   get_node_log: S({ readings: { type: "array", items: S({ model: { type: "string" }, date: { type: "string" }, gen_tps: { type: "number" }, quality_pct: { type: ["number", "null"] }, memory_gb: { type: "number" } }) } }),
   list_known: S({ models: { type: "array" }, hardware: { type: "array" }, total: { type: "integer" }, offset: { type: "integer" }, next_offset: { type: ["integer", "null"] } }),
+  cost_compare: S({ model: { type: "string" }, hardware: { type: "string" }, verdict: { type: "string" }, api_output_per_m: { type: "number" },
+    api_input_per_m: { type: "number" }, api_model: { type: "string" }, api_price_seen: { type: "string" }, local_output_per_m: { type: ["number", "null"] },
+    saving_per_m: { type: ["number", "null"] }, break_even_tokens: { type: ["number", "null"] }, watts: { type: ["number", "null"] }, watts_basis: { type: ["string", "null"] },
+    tokens_per_s: { type: "number" }, tokens_per_s_basis: { type: "string" }, electricity_cents_per_kwh: { type: "number" }, source_url: { type: "string" } }),
   get_status: S({ receipt: { type: "string" }, kind: { type: "string", enum: ["submission", "report", "unknown"] }, status: { type: "string" }, detail: { type: "string" } }),
 };
 const TOOLS = [
@@ -69,7 +85,19 @@ const TOOLS = [
       hardware: { type: "string", description: "Graphics card, several cards ('2x RTX 3090') or a Mac ('M2 Pro 32 GB'), or memory like '12 GB card'. list_known gives exact names." },
       context: { type: "integer", description: "Context length in tokens (default 8192)." },
       quant: { type: "string", description: "Quantization, e.g. Q4_K_M (default), Q8_0, F16." },
-      kv_cache: { type: "string", description: "Context cache type: f16 (default), q8_0 or q4_0." } } },
+      kv_cache: { type: "string", description: "Context cache type: f16 (default), q8_0 or q4_0." },
+      card_price: { type: "number", description: "Optional: what the card cost (USD) - adds when it pays for itself against the hosted API." },
+      electricity_cents: { type: "number", description: "Optional: electricity price in US cents per kWh (default: the U.S. average)." } } },
+    annotations: { readOnlyHint: true, openWorldHint: false, idempotentHint: true } },
+  { name: "cost_compare", title: "API or my own card - which is cheaper?",
+    description: "For one open model on one card: what the same model costs per million output tokens from a hosted API (OpenRouter's listed price, checked daily) against this card's electricity (measured power where LocalBit has run it, else from the card's rated power; measured or estimated speed), and - given card_price - after how many tokens the card pays for itself. Says plainly when the API is cheaper. Every number names its source. Use this when someone weighs paying for a hosted API against running the model on their own card; for fit and speed alone use check_fit.",
+    inputSchema: { type: "object", required: ["model", "hardware"], properties: {
+      model: { type: "string", description: "Model name, e.g. 'Qwen3.8 27B', 'llama 3.1 8b', 'gpt-oss 20b'." },
+      hardware: { type: "string", description: "One graphics card, e.g. 'RTX 3090'." },
+      card_price: { type: "number", description: "What the card cost, in USD (for the pay-off point)." },
+      electricity_cents: { type: "number", description: "Electricity price in US cents per kWh (default: the U.S. average, EIA)." },
+      context: { type: "integer", description: "Context length in tokens (default 8192)." },
+      quant: { type: "string", description: "Quantization, e.g. Q4_K_M (default)." } } },
     annotations: { readOnlyHint: true, openWorldHint: false, idempotentHint: true } },
   { name: "suggest_models", title: "Which models fit this hardware?",
     description: "Lists the largest known local AI models that fit on the given hardware at the given context length (default 8,192 tokens), up to 10, biggest first, each with its quantization, memory needed and speed in tokens per second (measured where LocalBit's node has run it, otherwise estimated). min_tokens_per_s drops models slower than that. Use this when the user names only their hardware and asks what they can run; use check_fit to verify one specific model, and compare_setups to weigh two. If nothing fits it says so; unknown hardware returns an error with how to describe it (a card name, memory like '16 GB', or a Mac chip).",
@@ -198,11 +226,16 @@ function checkFit(args) {
   if (!m.verified && m.matched === "known") lines.push("Note: this model's specifications are from its published config and not yet re-checked.");
   const url = m.matched === "known" && g.matched === "known" && !g.cards ? `${SITE}/run/${m.id}/on/${g.id}` :
     `${SITE}/check?model=${encodeURIComponent(args.model)}&hardware=${encodeURIComponent(args.hardware)}`;
+  // (Dec 3, David: "go ahead and build it") API or your own card: the same model hosted vs. this card's electricity
+  const cc = e.verdict !== "does_not_fit" && m.matched === "known" && g.matched === "known" ? costCompare({ model: m, gpu: g,
+    tps: meas ? meas.gen_tokens_per_s : comm ? comm.gen_tokens_per_s : e.gen_tokens_per_s, tpsBasis: meas ? "measured" : comm ? "measured by the community" : "estimated",
+    measured: DATA.measured, price: PRICE.rows[m.id], opts: args }) : null;
+  if (cc) { lines.push(...cc.lines); cc.data.lines = cc.lines; }
   if (!meas && !comm && g.matched === "known" && !g.cards && e.verdict !== "does_not_fit")
     lines.push(`Not measured on this hardware yet: anyone with it can add the first real numbers with LocalBit's 3-minute test (get_test_kit, or ${SITE}/test).`);
   lines.push(`Details: ${url}`);
   lines.push(asOfText());
-  return { text: lines.join("\n"), data: { ...e, measured: meas, suggestions: tips, basis: meas ? "measured" : comm ? "community" : "estimated", community: comm || null, data_as_of: AS_OF, source_url: url,
+  return { text: lines.join("\n"), data: { ...e, ...(cc ? { api_or_own_card: cc.data } : {}), measured: meas, suggestions: tips, basis: meas ? "measured" : comm ? "community" : "estimated", community: comm || null, data_as_of: AS_OF, source_url: url,
            ...(m.max_ctx && e.context > m.max_ctx ? { context_beyond_model_max: true } : {}) },
            log: { model_id: m.id, gpu_id: g.id, verdict: e.verdict, context: e.context, quant: e.quant } };
 }
@@ -405,7 +438,18 @@ function getDetails(args) {
   return { error: true, text: `LocalBit doesn't know "${q}".${cm.length || cg.length ? " Closest known: " + [...cm, ...cg].slice(0, 4).join(", ") + "." : ""} list_known gives exact names.`, data: { closest: [...cm, ...cg] }, log: { verdict: "unknown" } };
 }
 // (Nov 27, Glama's review: names are verb_noun) compare_setups and get_node_log; the old names still answer, unlisted, so nothing breaks
-const RUN = { check_fit: checkFit, suggest_models: suggest, list_known: listKnown, compare_setups: compare, get_node_log: nodeLog, compare, node_log: nodeLog, get_details: getDetails, get_test_kit: getTestKit };
+// (Dec 3) cost_compare: check_fit's API-or-own-card part on its own, with the fit line for context
+function costTool(args) {
+  const o = checkFit(args || {});
+  if (o.error) return o;
+  const c = o.data.api_or_own_card;
+  const head = o.text.split("\n")[0];
+  const text = c ? [head, ...c.lines, o.data.source_url ? "Details: " + o.data.source_url : "", asOfText()].filter(Boolean).join("\n")
+    : [head, o.data.verdict === "does_not_fit" ? "It doesn't fit on this card, so there's no running cost to compare." :
+       "LocalBit has no hosted price for this model yet (it tracks the open models OpenRouter lists - list_known shows LocalBit's models).", asOfText()].join("\n");
+  return { text, data: { model: o.data.model, hardware: o.data.hardware, verdict: o.data.verdict, ...(c || {}), source_url: o.data.source_url }, log: { ...o.log, tool_detail: c ? "priced" : "no_price" } };
+}
+const RUN = { cost_compare: costTool, check_fit: checkFit, suggest_models: suggest, list_known: listKnown, compare_setups: compare, get_node_log: nodeLog, compare, node_log: nodeLog, get_details: getDetails, get_test_kit: getTestKit };
 
 // ---------- logging (no IPs, nothing personal) ----------
 function agentOf(ua) {
@@ -600,7 +644,7 @@ function home(origin) {
 <div class="card"><h3>Open data</h3><p>Every reading marked measured or estimated, with its date. CC BY 4.0, scripts on <a href="${siteFile.repo}">GitHub</a>.</p></div></div>
 <h2 id="agents">For AI agents</h2>
 <div class="card"><p style="margin-top:0"><b>MCP</b> (Streamable HTTP, no key): <code>${origin}/mcp</code> · registry: <code>io.github.adamson-gh/localbit</code></p>
-<p>Tools: <code>check_fit</code> · <code>suggest_models</code> · <code>compare_setups</code> · <code>get_details</code> · <code>get_node_log</code> · <code>list_known</code> · <code>get_test_kit</code> · <code>submit_result</code> · <code>report_issue</code> · <code>get_status</code></p>
+<p>Tools: <code>check_fit</code> · <code>cost_compare</code> · <code>suggest_models</code> · <code>compare_setups</code> · <code>get_details</code> · <code>get_node_log</code> · <code>list_known</code> · <code>get_test_kit</code> · <code>submit_result</code> · <code>report_issue</code> · <code>get_status</code></p>
 <p style="margin-bottom:0"><b>JSON API:</b> <code>GET ${origin}/api/check?model=llama%203.1%208b&amp;hardware=rtx%203090&amp;context=8192</code> · <a href="${origin}/llms.txt">llms.txt</a> · <a href="${origin}/docs">docs</a></p></div>
 <h2>Logged</h2><p class="small">Tool, model, hardware, verdict and client name. No IP addresses, accounts or personal data. <a href="${origin}/about">About, privacy, license</a></p>`, origin,
   "Will this AI model run on my GPU or Mac? Memory needed and tokens per second for local models - estimated from specs, measured on a real RTX 3090 and by the community.");
@@ -828,7 +872,7 @@ ${reportForm(origin, m, g)}`, origin, out.text.split("\n")[0]);
 }
 function llmsTxt(origin) {
   return `# LocalBit\n\n> Will an AI model run on this hardware? Memory needed (weights + context cache) and estimated or measured generation speed for local models on graphics cards and Apple computers.\n\n` +
-    `## For agents\n- MCP (Streamable HTTP): ${origin}/mcp - tools: check_fit(model, hardware, context?, quant?, kv_cache?), suggest_models(hardware, context?, min_tokens_per_s?), compare_setups(a_model, a_hardware, b_model?, b_hardware?, context?), get_node_log(limit?), get_details(name, kind?), get_test_kit(), submit_result(model, hardware, results, ...), list_known(kind, query?, limit?, offset?), report_issue(problem, model?, hardware?, observed_tokens_per_s?, observed_memory_gb?, runtime?, note?), get_status(receipt)\n` +
+    `## For agents\n- MCP (Streamable HTTP): ${origin}/mcp - tools: check_fit(model, hardware, context?, quant?, kv_cache?, card_price?, electricity_cents?), cost_compare(model, hardware, card_price?, electricity_cents?), suggest_models(hardware, context?, min_tokens_per_s?), compare_setups(a_model, a_hardware, b_model?, b_hardware?, context?), get_node_log(limit?), get_details(name, kind?), get_test_kit(), submit_result(model, hardware, results, ...), list_known(kind, query?, limit?, offset?), report_issue(problem, model?, hardware?, observed_tokens_per_s?, observed_memory_gb?, runtime?, note?), get_status(receipt)\n` +
     `- JSON API: ${origin}/api/check?model=...&hardware=...&context=...&quant=... ; ${origin}/api/suggest?hardware=... ; ${origin}/api/models ; ${origin}/api/hardware ; ${origin}/api/measured ; ${origin}/api/compare?a_model=...&a_hardware=...&b_model=... ; ${origin}/api/log ; ${origin}/log.rss ; POST ${origin}/api/report (JSON)\n\n` +
     `## Contribute\n- No measurement for your hardware? ${origin}/test - a 3-minute script (${origin}/t.py, recipe ${origin}/recipe.json) measures a model in your own Ollama, shows what it would send and asks first. Agents: get_test_kit, then submit_result after the user agrees. Community results are labeled "community" (unverified).\n\n` +
     `## Notes\n- Speeds are labeled "estimated" or "measured"; every answer ends with the date the data is current as of (data_as_of in JSON).\n- ${asOfText()}\n- Measured results (RTX 3090): ${origin}/measured (table) and ${origin}/api/measured (JSON)\n- LocalBit records the tool, model and hardware asked about and the client's self-reported name - no IP addresses or personal data.\n- Open data: measurements and tables are CC BY 4.0 (credit LocalBit). Limits: 120 requests/minute per address. Run by ${OWNER.name} (${OWNER.url}). Details: ${origin}/about\n`;
@@ -840,6 +884,15 @@ function sitemap(origin) {
     { headers: { "content-type": "application/xml" } });
 }
 
+// (Dec 3) owner-only: the daily collectors' last runs and how many prices are kept - for Morty's overnight check
+async function collectors(request, env) {
+  const key = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!env.STATS_KEY || key !== env.STATS_KEY) return json({ error: "not allowed" }, 403);
+  if (!env.DB) return json({ error: "no database bound" }, 500);
+  const runs = (await env.DB.prepare("SELECT ts, name, status, detail FROM collector_runs ORDER BY ts DESC LIMIT 14").all()).results || [];
+  const n = await env.DB.prepare("SELECT count(*) n, count(DISTINCT model_id) models, min(first_seen) since FROM api_price").first();
+  return json({ runs, api_price: n || {} });
+}
 async function stats(request, env) {
   const key = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!env.STATS_KEY || key !== env.STATS_KEY) return json({ error: "not allowed" }, 403);
@@ -894,6 +947,8 @@ async function stats(request, env) {
 }
 
 export default {
+  // (Dec 3) the daily run (wrangler.toml [triggers]): hosted API prices
+  async scheduled(event, env, ctx) { ctx.waitUntil(updatePrices(env, modelsFile.models)); },
   async fetch(request, env, ctx) {
     try { return await handle(request, env, ctx); }
     catch (e) {
@@ -907,7 +962,9 @@ async function handle(request, env, ctx) {
     const url = new URL(request.url), origin = url.origin, path = url.pathname.replace(/\/+$/, "") || "/";
     const ua = agentOf(request.headers.get("user-agent"));
     if (path !== "/stats" && request.method !== "OPTIONS" && await limited(env, request)) { logCall(env, ctx, { kind: "limited", ua }); return tooMany(); }
+    await loadPrices(env);
     if (path === "/mcp") return mcp(request, env, ctx);
+    if (path === "/collectors") return collectors(request, env);
     if (path === "/stats") return stats(request, env);
     if (request.method === "OPTIONS") return new Response(null, { headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "content-type, mcp-protocol-version" } });
     if (path === "/api/submit" && request.method === "POST") {

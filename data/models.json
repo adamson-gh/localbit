@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-29",
+ "updated": "2026-12-03",
  "_about": "Models LocalBit knows. params_b = total parameters (billions); active_b = parameters read per generated token (smaller than params_b for mixture-of-experts models). layers / kv_heads / head_dim describe the attention cache, which grows with context: kv_layers = layers that keep a full cache (hybrid models keep fewer); swa_layers + swa_window = layers that only keep a sliding window. verified = the numbers were checked against the model's own metadata (Ollama / GGUF); false = taken from the published model config and not yet re-checked. max_ctx = the longest context the model's makers publish; native_ctx (where set) = the length it handles without long-context (YaRN) settings.",
  "models": [
   {
@@ -16,7 +16,8 @@
     "qwen 3.8 27b"
    ],
    "verified": true,
-   "source": "Ollama model metadata (qwen35 architecture)"
+   "source": "Ollama model metadata (qwen35 architecture)",
+   "openrouter": "qwen/qwen3.8-27b"
   },
   {
    "id": "gemma4-e4b",
@@ -57,7 +58,8 @@
    ],
    "verified": false,
    "source": "google/gemma-4-26B-A4B text_config (25 sliding + 5 global layers; global layers share K and V); 25.2B matches Ollama's metadata",
-   "max_ctx": 262144
+   "max_ctx": 262144,
+   "openrouter": "google/gemma-4-26b-a4b-it"
   },
   {
    "id": "llama-3.1-8b",
@@ -76,7 +78,8 @@
    ],
    "verified": false,
    "source": "meta-llama/Llama-3.1-8B config",
-   "max_ctx": 131072
+   "max_ctx": 131072,
+   "openrouter": "meta-llama/llama-3.1-8b-instruct"
   },
   {
    "id": "llama-3.3-70b",
@@ -95,7 +98,8 @@
    ],
    "verified": false,
    "source": "meta-llama/Llama-3.3-70B-Instruct config",
-   "max_ctx": 131072
+   "max_ctx": 131072,
+   "openrouter": "meta-llama/llama-3.3-70b-instruct"
   },
   {
    "id": "llama-3.2-3b",
@@ -111,7 +115,8 @@
    ],
    "verified": false,
    "source": "meta-llama/Llama-3.2-3B config",
-   "max_ctx": 131072
+   "max_ctx": 131072,
+   "openrouter": "meta-llama/llama-3.2-3b-instruct"
   },
   {
    "id": "llama-3.2-1b",
@@ -158,7 +163,8 @@
    ],
    "verified": false,
    "source": "mistralai/Mistral-Nemo-Base-2407 config",
-   "max_ctx": 131072
+   "max_ctx": 131072,
+   "openrouter": "mistralai/mistral-nemo"
   },
   {
    "id": "mistral-small-24b",
@@ -175,7 +181,8 @@
    ],
    "verified": false,
    "source": "mistralai/Mistral-Small-24B-Base-2501 config",
-   "max_ctx": 32768
+   "max_ctx": 32768,
+   "openrouter": "mistralai/mistral-small-24b-instruct-2501"
   },
   {
    "id": "qwen2.5-7b",
@@ -263,7 +270,8 @@
    "verified": false,
    "source": "Qwen/Qwen2.5-72B config",
    "max_ctx": 131072,
-   "native_ctx": 32768
+   "native_ctx": 32768,
+   "openrouter": "qwen/qwen-2.5-72b-instruct"
   },
   {
    "id": "qwen3-4b",
@@ -312,7 +320,8 @@
    "verified": false,
    "source": "Qwen/Qwen3-14B config",
    "max_ctx": 131072,
-   "native_ctx": 32768
+   "native_ctx": 32768,
+   "openrouter": "qwen/qwen3-14b"
   },
   {
    "id": "qwen3-32b",
@@ -328,7 +337,8 @@
    "verified": false,
    "source": "Qwen/Qwen3-32B config",
    "max_ctx": 131072,
-   "native_ctx": 32768
+   "native_ctx": 32768,
+   "openrouter": "qwen/qwen3-32b"
   },
   {
    "id": "qwen3-30b-a3b",
@@ -348,7 +358,8 @@
    "verified": false,
    "source": "Qwen/Qwen3-30B-A3B config",
    "max_ctx": 131072,
-   "native_ctx": 32768
+   "native_ctx": 32768,
+   "openrouter": "qwen/qwen3-30b-a3b"
   },
   {
    "id": "qwen3-30b-a3b-instruct-2507",
@@ -366,7 +377,8 @@
    "verified": false,
    "source": "Qwen/Qwen3-30B-A3B-Instruct-2507 - same layout as Qwen3 30B-A3B, July 2025 instruct update",
    "max_ctx": 262144,
-   "native_ctx": 262144
+   "native_ctx": 262144,
+   "openrouter": "qwen/qwen3-30b-a3b-instruct-2507"
   },
   {
    "id": "gemma-2-9b",
@@ -400,7 +412,8 @@
    ],
    "verified": false,
    "source": "google/gemma-2-27b config",
-   "max_ctx": 8192
+   "max_ctx": 8192,
+   "openrouter": "google/gemma-2-27b-it"
   },
   {
    "id": "gemma-3-12b",
@@ -417,7 +430,8 @@
    ],
    "verified": false,
    "source": "google/gemma-3-12b-pt config",
-   "max_ctx": 131072
+   "max_ctx": 131072,
+   "openrouter": "google/gemma-3-12b-it"
   },
   {
    "id": "gemma-3-27b",
@@ -434,7 +448,8 @@
    ],
    "verified": false,
    "source": "google/gemma-3-27b-pt config",
-   "max_ctx": 131072
+   "max_ctx": 131072,
+   "openrouter": "google/gemma-3-27b-it"
   },
   {
    "id": "phi-4",
@@ -451,7 +466,8 @@
    ],
    "verified": false,
    "source": "microsoft/phi-4 config",
-   "max_ctx": 16384
+   "max_ctx": 16384,
+   "openrouter": "microsoft/phi-4"
   },
   {
    "id": "gpt-oss-20b",
@@ -471,7 +487,8 @@
    ],
    "verified": false,
    "source": "openai/gpt-oss-20b config",
-   "max_ctx": 131072
+   "max_ctx": 131072,
+   "openrouter": "openai/gpt-oss-20b"
   },
   {
    "id": "gpt-oss-120b",
@@ -491,7 +508,8 @@
    ],
    "verified": false,
    "source": "openai/gpt-oss-120b config",
-   "max_ctx": 131072
+   "max_ctx": 131072,
+   "openrouter": "openai/gpt-oss-120b"
   }
  ],
  "quants": {

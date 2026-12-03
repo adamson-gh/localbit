@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- API or your own card: `check_fit` adds what the same model costs from a hosted API (OpenRouter's listed price) against the card's electricity (measured power where the node ran it, else 85% of the card's rated board power; U.S. average or your own rate), and - with `card_price` - when the card pays for itself; says when the API is cheaper. New tool `cost_compare`.
+- Hosted prices kept as a history: a daily scheduled run reads OpenRouter's public model list and saves a price only when it changes (`api_price`); a broken list is recorded as "couldn't read" and writes nothing (`collector_runs`). Owner-only `/collectors`. Migration: `migrations_2026-12-03_api_price.sql`.
+- Cards carry their rated board power (`board_power_w`, maker's spec, not measured).
 - A family asked in a size it doesn't come in ("llama 3.3 11B") says which sizes it does come in before the rough estimate.
 - Models that are announced or too big for a home card (Qwen 4) get a plain answer with its source instead of "unknown" (`not_local` in data/models.json).
 - /stats?brief=1: the week by day, the top agents and the reports in three queries - the owner's home screen used the full /stats (about 20 passes over the week's calls) and pushed the free plan's daily D1 reads to 92%.

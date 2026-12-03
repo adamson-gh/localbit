@@ -36,3 +36,22 @@ CREATE TABLE IF NOT EXISTS submissions (id INTEGER PRIMARY KEY AUTOINCREMENT, ts
   model_q TEXT, model_id TEXT, quant TEXT, hw_q TEXT, gpu_id TEXT, cards INTEGER, memory_gb REAL, context INTEGER, gen_tps REAL, prompt_tps REAL,
   all_on_gpu INTEGER, loaded_gb REAL, runtime TEXT, os TEXT, est_tps REAL, ratio REAL, status TEXT, reasons TEXT, receipt TEXT, gpu_pct INTEGER);
 CREATE INDEX IF NOT EXISTS submissions_ts ON submissions (ts);
+
+-- (Dec 3, 2026) hosted API prices for the open models LocalBit knows, kept as a history; and each daily collector run
+CREATE TABLE IF NOT EXISTS api_price (
+  model_id TEXT NOT NULL,      -- LocalBit's model id
+  source TEXT NOT NULL,        -- where the price came from (openrouter)
+  source_id TEXT,              -- the model's id there
+  input_per_m REAL,            -- USD per million input tokens
+  output_per_m REAL,           -- USD per million output tokens
+  first_seen TEXT NOT NULL,    -- UTC day this price was first seen
+  last_seen TEXT NOT NULL,     -- UTC day it was last seen unchanged
+  PRIMARY KEY (model_id, source, first_seen)
+);
+CREATE TABLE IF NOT EXISTS collector_runs (
+  ts TEXT NOT NULL,            -- UTC time
+  name TEXT NOT NULL,          -- api_prices
+  status TEXT NOT NULL,        -- ok / couldn't read / no database
+  detail TEXT
+);
+CREATE INDEX IF NOT EXISTS collector_runs_ts ON collector_runs (ts);
