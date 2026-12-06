@@ -28,5 +28,10 @@ setRange(0.85, 1.15);
 const h = aboutHtml(r);
 check("the /about paragraph states the record", /Compared with 24 real results \(4 from the community\)/.test(h) && /about 8 in 10/.test(h) && /weak spots/.test(h), h);
 check("no results: no paragraph", aboutHtml(record([], models, gpus)) === "");
+// (Dec 6, owner: "yes") the speed is for the start of a conversation; the full-window figure says how far it slows
+const at = c => estimate(models[1], gpus[0], { context: c }, Q);
+check("start-of-conversation speed barely moves with the window size", Math.abs(at(32768).gen_tokens_per_s - at(4096).gen_tokens_per_s) / at(4096).gen_tokens_per_s < 0.05, [at(4096).gen_tokens_per_s, at(32768).gen_tokens_per_s]);
+check("a long window adds how far it slows as it fills", at(32768).gen_tokens_per_s_full_window > 0 && at(32768).gen_tokens_per_s_full_window < at(32768).gen_tokens_per_s, at(32768));
+check("a short window where it barely slows doesn't add it", estimate(models[0], gpus[0], { context: 1024 }, Q).gen_tokens_per_s_full_window === undefined);
 console.log(`${pass}/${pass + fail} pass`);
 if (fail) { console.log("ACCURACY TESTS FAILED"); process.exit(1); }

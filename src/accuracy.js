@@ -32,9 +32,13 @@ export function record(rows, models, gpus, quants = {}, oldRange = [0.85, 1.15])
   return res;
 }
 
+// (Dec 6, owner: "yes") speed estimates switched to the start of a conversation (how the node measures) and the NVIDIA constant was
+// re-fit; the record before the change, kept for the comparison
+export const BEFORE = { date: "Dec 6, 2026", median_off_pct: 12, results: 46,
+  note: " Speed estimates are for the start of a conversation, as the test machine measures them; each says how far it slows as the conversation fills the window. Before that change (Dec 6, 2026) they were typically 12% off across the same 46 results. This updates as new results come in." };
 /** The /about paragraph. */
 export function aboutHtml(a, esc = s => s) {
   if (!a || !a.results) return "";
   const range = a.range ? ` The likely range shown with each estimate is set from this record - about 8 in 10 real results land inside it (${a.inside_range} of ${a.results}; it runs from ${Math.round(a.range[0] * 100)}% to ${Math.round(a.range[1] * 100)}% of the estimate).` : "";
-  return `<h2>How close the estimates are</h2><p>Compared with ${a.results} real results${a.community ? ` (${a.community} from the community)` : " from LocalBit's test machine"}, speed estimates have typically been ${a.median_off_pct}% off.${range}${a.weak.length ? " Known weak spots: " + a.weak.map(esc).join("; ") + "." : ""} This updates as new results come in.</p>`;
+  return `<h2>How close the estimates are</h2><p>Compared with ${a.results} real results${a.community ? ` (${a.community} from the community)` : " from LocalBit's test machine"}, speed estimates have typically been ${a.median_off_pct}% off.${range}${a.weak.length ? " Known weak spots: " + a.weak.map(esc).join("; ") + "." : ""} ${BEFORE.note}</p>`;
 }

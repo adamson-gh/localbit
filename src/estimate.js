@@ -5,7 +5,8 @@
 //          (RTX 3090, Qwen3.8 27B Q4_K_M, Ollama: 47.7 tok/s measured vs 56.5 theoretical -> ~0.84).
 
 const GiB = 2 ** 30;
-const EFF = { nvidia: 0.82, amd: 0.7, apple: 0.7, intel: 0.6 };
+const EFF = { nvidia: 0.74, amd: 0.7, apple: 0.7, intel: 0.6 };   // (Dec 6) nvidia re-fit on the node's 46 results after the start-of-conversation change (was 0.82); the others have no measurements yet
+export const START_TOKENS = 1024;   // (Dec 6) what the cache holds at the start of a conversation, for the speed estimate
 const MOE_EFF = 0.5;             // expert routing and smaller kernels cost much of the bandwidth win - a rough guess until measured results replace it
 const CPU_BW_GBS = 60;           // a typical desktop's system memory, for the part that doesn't fit on the card
 const RESERVE_GIB = 0.6;         // what the desktop, browser and drivers usually keep on a discrete card
@@ -157,10 +158,14 @@ export function estimate(model, gpu, opts = {}, quants = {}) {
   const usable = gpu.vram_gb * GiB * (gpu.usable_fraction || 1) - (gpu.vendor === "apple" ? 0 : RESERVE_GIB * GiB * (gpu.cards || 1));
   const verdict = total <= usable * 0.95 ? "fits" : total <= usable ? "tight" : "does_not_fit";
   const active = (model.active_b || model.params_b) * 1e9 * bits / 8;
-  const perToken = active + kv * 0.5;                          // the cache is read too - about half full on average
+  // (Dec 6, owner: "yes") the speed at the start of a conversation - how the node measures it: the cache holds little yet (~1K tokens).
+  // As the conversation fills the window, every token also reads the whole cache: that's the "slows to" figure.
+  const kvStart = kvBytes(model, Math.min(ctx, START_TOKENS), kvElem);
+  const perToken = active + kvStart, perTokenFull = active + kv;
   const eff = (EFF[gpu.vendor] || 0.65) * (model.active_b ? MOE_EFF : 1) * (gpu.cards > 1 ? 0.9 : 1);
   let tps;
-  if (verdict !== "does_not_fit") tps = eff * gpu.bandwidth_gbs * 1e9 / perToken;
+  let tpsFull = null;
+  if (verdict !== "does_not_fit") { tps = eff * gpu.bandwidth_gbs * 1e9 / perToken; tpsFull = eff * gpu.bandwidth_gbs * 1e9 / perTokenFull; }
   else {                                                        // the rest runs from system memory - much slower
     const f = Math.max(0, usable / total);
     tps = 1 / ((f * perToken) / (eff * gpu.bandwidth_gbs * 1e9) + ((1 - f) * perToken) / (0.7 * CPU_BW_GBS * 1e9));
@@ -171,7 +176,8 @@ export function estimate(model, gpu, opts = {}, quants = {}) {
     quant, context: ctx, verdict,
     memory_gb: { weights: r1(weights / GiB), context_cache: r1(kv / GiB), overhead: r1(overhead / GiB), total: r1(total / GiB), available: r1(usable / GiB) },
     gen_tokens_per_s: Math.max(0.1, r1(tps)),
-    gen_tokens_per_s_range: [Math.max(0.1, r1(tps * RANGE[0])), r1(tps * RANGE[1])],   // (Dec 5) from the record of real results (accuracy.js); +/-15% until set
+    gen_tokens_per_s_range: [Math.max(0.1, r1(tps * RANGE[0])), r1(tps * RANGE[1])],
+    ...(tpsFull && tpsFull < tps * 0.9 ? { gen_tokens_per_s_full_window: Math.max(0.1, r1(tpsFull)) } : {}),   // (Dec 5) from the record of real results (accuracy.js); +/-15% until set
     ...(gpu.cards > 1 ? { cards: gpu.cards } : {}),
     ...(model.max_ctx ? { model_max_context: model.max_ctx } : {}), ...(model.native_ctx ? { model_native_context: model.native_ctx } : {}),
     partly_on_cpu: verdict === "does_not_fit",

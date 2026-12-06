@@ -14,7 +14,7 @@ import TEST_SCRIPT from "./generated/test_script.js";
 import { findModel, findGpu, estimate, measuredFor, suggestions, suggestModels, closest, familyOf, setRange } from "./estimate.js";
 import { record as accuracyRecord, aboutHtml as accuracyHtml } from "./accuracy.js";
 
-const VERSION = "0.5.2";
+const VERSION = "0.5.3";
 const SITE = siteFile.site;
 const OWNER = { name: siteFile.owner, url: siteFile.owner_url };
 // (Dec 3) the latest hosted price per model, read from D1 at most once an hour per Worker instance (one small query)
@@ -67,7 +67,7 @@ const S = (props, extra = {}) => ({ type: "object", properties: props, ...extra 
 const OUT = {
   check_fit: S({ model: { type: "string" }, hardware: { type: "string" }, verdict: { type: "string", enum: ["fits", "tight", "does_not_fit"] },
     quant: { type: "string" }, context: { type: "integer" }, memory_gb: S({ weights: { type: "number" }, context_cache: { type: "number" }, overhead: { type: "number" }, total: { type: "number" }, available: { type: "number" } }),
-    gen_tokens_per_s: { type: "number" }, gen_tokens_per_s_range: { type: "array", items: { type: "number" } }, basis: { type: "string", enum: ["estimated", "measured", "community"] },
+    gen_tokens_per_s: { type: "number" }, gen_tokens_per_s_range: { type: "array", items: { type: "number" } }, gen_tokens_per_s_full_window: { type: "number", description: "Estimated speed once the conversation fills the context window (the main figure is for its start)." }, basis: { type: "string", enum: ["estimated", "measured", "community"] },
     measured: { type: ["object", "null"] }, community: { type: ["object", "null"], description: "Community-submitted measurement (unverified), when the node has none." },
     sizes: { type: "array", description: "Only when a model family was asked without a size: each size on this hardware.", items: S({ id: { type: "string" }, name: { type: "string" }, params_b: { type: "number" }, verdict: { type: "string" }, memory_gb: { type: "number" }, gen_tokens_per_s: { type: "number" } }) },
     largest_that_fits: { type: ["string", "null"] }, suggestions: { type: "array", items: { type: "string" } }, source_url: { type: "string" }, data_as_of: S({ specs: { type: ["string", "null"] }, measured: { type: ["string", "null"] } }) }),
@@ -207,7 +207,8 @@ function checkFit(args) {
   const tips = suggestions(e, m, g, DATA);
   const speed = meas ? `${meas.gen_tokens_per_s} tokens/s measured (${meas.results} result${meas.results > 1 ? "s" : ""}, ${meas.quant}, ${meas.runtime}${meas.date ? ", measured " + meas.date : ""})`
               : comm ? `${comm.gen_tokens_per_s} tokens/s measured by ${comm.results} community run${comm.results > 1 ? "s" : ""} (unverified, ${comm.quant}, ${comm.runtime}${comm.date ? ", " + comm.date : ""}); estimate ${e.gen_tokens_per_s}`
-                     : `about ${e.gen_tokens_per_s} tokens/s (estimated, likely ${e.gen_tokens_per_s_range[0]}-${e.gen_tokens_per_s_range[1]}${e.partly_on_cpu ? ", with part of the model running from system memory" : ""})`;
+                     : `about ${e.gen_tokens_per_s} tokens/s (estimated, likely ${e.gen_tokens_per_s_range[0]}-${e.gen_tokens_per_s_range[1]}${e.partly_on_cpu ? ", with part of the model running from system memory" : ""})` +
+                       (e.gen_tokens_per_s_full_window ? ` at the start of a conversation, slowing to about ${e.gen_tokens_per_s_full_window} tokens/s as it fills the ${e.context.toLocaleString("en-US")}-token window` : "");
   const verdictText = { fits: "Yes, it fits.", tight: "Just barely - it may not fit once other apps use the card.", does_not_fit: "No, not entirely on this hardware." }[e.verdict];
   const lines = [
     `${e.model} on ${e.hardware} (${e.quant}, ${e.context.toLocaleString("en-US")}-token context): ${verdictText}`,
