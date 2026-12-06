@@ -158,7 +158,7 @@ export function estimate(model, gpu, opts = {}, quants = {}) {
   const usable = gpu.vram_gb * GiB * (gpu.usable_fraction || 1) - (gpu.vendor === "apple" ? 0 : RESERVE_GIB * GiB * (gpu.cards || 1));
   const verdict = total <= usable * 0.95 ? "fits" : total <= usable ? "tight" : "does_not_fit";
   const active = (model.active_b || model.params_b) * 1e9 * bits / 8;
-  // (Dec 6, owner: "yes") the speed at the start of a conversation - how the node measures it: the cache holds little yet (~1K tokens).
+  // (Dec 6, owner: "yes") the speed at the start of a conversation - how the node measures it: the cache is nearly empty (~1K tokens).
   // As the conversation fills the window, every token also reads the whole cache: that's the "slows to" figure.
   const kvStart = kvBytes(model, Math.min(ctx, START_TOKENS), kvElem);
   const perToken = active + kvStart, perTokenFull = active + kv;
