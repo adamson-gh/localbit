@@ -143,6 +143,9 @@ export function kvBytes(model, ctx, kvBytesPerElem = 2) {
     + perTok(swa, model.kv_heads_swa || model.kv_heads, model.head_dim_swa || model.head_dim, 2) * Math.min(ctx, model.swa_window || ctx);
 }
 
+let RANGE = [0.85, 1.15];
+/** (Dec 5, owner: "Yes") the likely range as fractions of the estimate, from accuracy.record. */
+export function setRange(lo, hi) { if (lo > 0 && hi >= lo) RANGE = [lo, hi]; }
 export function estimate(model, gpu, opts = {}, quants = {}) {
   const ctx = Math.max(512, Math.min(+opts.context || 8192, 1048576));
   const [quant, bits] = quantBits(opts.quant, model, quants);
@@ -168,7 +171,7 @@ export function estimate(model, gpu, opts = {}, quants = {}) {
     quant, context: ctx, verdict,
     memory_gb: { weights: r1(weights / GiB), context_cache: r1(kv / GiB), overhead: r1(overhead / GiB), total: r1(total / GiB), available: r1(usable / GiB) },
     gen_tokens_per_s: Math.max(0.1, r1(tps)),
-    gen_tokens_per_s_range: [Math.max(0.1, r1(tps * 0.85)), r1(tps * 1.15)],   // (Nov 25) estimates have landed within about 15% of the node's measurements
+    gen_tokens_per_s_range: [Math.max(0.1, r1(tps * RANGE[0])), r1(tps * RANGE[1])],   // (Dec 5) from the record of real results (accuracy.js); +/-15% until set
     ...(gpu.cards > 1 ? { cards: gpu.cards } : {}),
     ...(model.max_ctx ? { model_max_context: model.max_ctx } : {}), ...(model.native_ctx ? { model_native_context: model.native_ctx } : {}),
     partly_on_cpu: verdict === "does_not_fit",

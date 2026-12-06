@@ -11,9 +11,10 @@ import siteFile from "../config/site.json" with { type: "json" };
 import communityFile from "../data/community.json" with { type: "json" };
 import recipeFile from "../data/recipe.json" with { type: "json" };
 import TEST_SCRIPT from "./generated/test_script.js";
-import { findModel, findGpu, estimate, measuredFor, suggestions, suggestModels, closest, familyOf } from "./estimate.js";
+import { findModel, findGpu, estimate, measuredFor, suggestions, suggestModels, closest, familyOf, setRange } from "./estimate.js";
+import { record as accuracyRecord, aboutHtml as accuracyHtml } from "./accuracy.js";
 
-const VERSION = "0.5.1";
+const VERSION = "0.5.2";
 const SITE = siteFile.site;
 const OWNER = { name: siteFile.owner, url: siteFile.owner_url };
 // (Dec 3) the latest hosted price per model, read from D1 at most once an hour per Worker instance (one small query)
@@ -29,6 +30,9 @@ async function loadPrices(env) {
 const NOT_LOCAL = modelsFile.not_local || [];   // (Dec 2) announced, or too big for a home card - answered plainly
 const notLocal = q => { const s = String(q || "").toLowerCase().replace(/\s+/g, " ").trim(); return NOT_LOCAL.find(n => n.match.some(k => s === k || s.startsWith(k + " ") || s.startsWith(k + "-"))) || null; };
 const DATA = { models: modelsFile.models, quants: modelsFile.quants, measured: [...(measuredFile.measured || []), ...modelsFile.measured], gpus: gpusFile.gpus };
+// (Dec 5, owner: "Yes") estimates checked against every real result; the likely range comes from that record (accuracy.js)
+const ACCURACY = accuracyRecord([...DATA.measured, ...(communityFile.community || []).map(r => ({ ...r, community: true }))], DATA.models, DATA.gpus, DATA.quants);
+if (ACCURACY.range) setRange(ACCURACY.range[0], ACCURACY.range[1]);
 // When the data was last checked: specs = the cards and models files; measured = the newest overnight result.
 const AS_OF = { specs: [gpusFile.updated, modelsFile.updated].filter(Boolean).sort().pop() || null,
                 measured: DATA.measured.map(m => m.date || "").sort().pop() || null };
@@ -742,6 +746,7 @@ function about(origin) {
 <p class="lede">Fit, memory and speed for local AI models on graphics cards and Macs.</p>
 <h2>Operator</h2><p>LocalBit is an independent project by <a href="${OWNER.url}">${OWNER.name}</a> on GitHub. It isn't connected with NVIDIA, AMD, Intel, Apple, Ollama or any model maker.</p>
 <h2>How far to trust a reading</h2><p>Most answers are <b>estimates</b> from each model's design and each card's published specs. Speeds marked <b>measured</b> come from LocalBit's own RTX 3090 test machine (Windows, Ollama), re-run regularly. Laptop versions of cards are slower than desktop ones, and two-card or CPU-only setups aren't modeled yet. Check before you buy hardware on the strength of an estimate. Every answer says how current its data is.</p>
+${accuracyHtml(ACCURACY, esc)}
 <h2>Something wrong?</h2><p>Agents can call the <code>report_issue</code> tool; people can use the form on any result page, or <code>POST ${origin}/api/report</code> with JSON. Real results (tokens/s, memory used, runtime) help most.</p>
 <h2>Privacy</h2><ul><li>Recorded: the time, which tool or page, the model and hardware asked about, the answer's verdict, and the calling app's self-reported name.</li>
 <li>Not recorded: IP addresses, accounts, cookies or anything that identifies a person. Cloudflare's rate limiter looks at the address for a moment to stop abuse; LocalBit never stores it.</li>
