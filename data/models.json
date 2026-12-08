@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-03",
+ "updated": "2026-12-07",
  "_about": "Models LocalBit knows. params_b = total parameters (billions); active_b = parameters read per generated token (smaller than params_b for mixture-of-experts models). layers / kv_heads / head_dim describe the attention cache, which grows with context: kv_layers = layers that keep a full cache (hybrid models keep fewer); swa_layers + swa_window = layers that only keep a sliding window. verified = the numbers were checked against the model's own metadata (Ollama / GGUF); false = taken from the published model config and not yet re-checked. max_ctx = the longest context the model's makers publish; native_ctx (where set) = the length it handles without long-context (YaRN) settings.",
  "models": [
   {
@@ -35,7 +35,33 @@
     "gemma 4 e4b"
    ],
    "verified": true,
-   "source": "Ollama model metadata (gemma4 architecture); active_b is the 'effective' size the name refers to"
+   "source": "Ollama model metadata (gemma4 architecture); active_b is the 'effective' size the name refers to",
+   "active_label": "effective (per-layer embeddings)"
+  },
+  {
+   "id": "cellgemma-e4b",
+   "name": "CellGemma E4B (Google DeepMind, cell-response research model)",
+   "params_b": 8.0,
+   "active_b": 4.5,
+   "active_label": "effective (per-layer embeddings)",
+   "layers": 42,
+   "kv_heads": 2,
+   "head_dim": 512,
+   "swa_layers": 35,
+   "swa_window": 512,
+   "head_dim_swa": 256,
+   "max_ctx": 16384,
+   "default_quant": "BF16",
+   "aliases": [
+    "cellgemma",
+    "cellgemma-e4b",
+    "cellgemma e4b",
+    "google/cellgemma-e4b",
+    "cell gemma"
+   ],
+   "verified": false,
+   "source": "google/cellgemma-e4b model card (Dec 1, 2026): 8B with embeddings, 4.5B effective, BF16 weights, 282K-token vocabulary (Gemma 4 plus 20K gene tokens), 42 layers, 512-token sliding window, 16K context; attention cache layout from Gemma 4 E4B, its base",
+   "note": "CellGemma is a research model, not a chat model: it reads a cell's genes and a treatment (a drug, cytokine or CRISPR edit) and writes a ranked list of genes that go up or down - up to 8,192 tokens per answer, so each prediction takes a while. Google's weights are BF16 and run with Transformers or vLLM, not Ollama (community quantizations exist). Not for diagnosis or any medical decision."
   },
   {
    "id": "gemma4-26b-a4b",

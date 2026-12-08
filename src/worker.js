@@ -229,6 +229,7 @@ function checkFit(args) {
     lines.unshift(m.family_sizes ? `"${String(args.model).slice(0, 60)}": LocalBit knows ${m.family_asked} only as ${m.family_sizes.join(", ")} - not ${m.params_b}B. Below is a rough estimate for a typical ${m.params_b}B model; ask with one of those names for the real answer.`
       : `LocalBit doesn't know the model "${String(args.model).slice(0, 60)}" - this is a rough estimate for a typical ${m.params_b}B model, not that model's own design.${near.length ? " Closest known: " + near.join(", ") + "." : ""}`); }
   if (!m.verified && m.matched === "known") lines.push("Note: this model's specifications are from its published config and not yet re-checked.");
+  if (m.note && m.matched === "known") lines.push("Note: " + m.note);   // (Dec 7, owner: CellGemma) what kind of model it is, when that changes how to read the answer
   const url = m.matched === "known" && g.matched === "known" && !g.cards ? `${SITE}/run/${m.id}/on/${g.id}` :
     `${SITE}/check?model=${encodeURIComponent(args.model)}&hardware=${encodeURIComponent(args.hardware)}`;
   // (Dec 3, owner: "go ahead and build it") API or your own card: the same model hosted vs. this card's electricity
@@ -424,7 +425,7 @@ function getDetails(args) {
   const m = kind === "hardware" ? null : findModel(q, DATA.models), g = kind === "model" || (m && m.matched === "known") ? null : findGpu(q, DATA.gpus);
   if (m && m.matched === "known") {
     const node = (measuredFile.measured || []).filter(r => r.model === m.id), com = (communityFile.community || []).filter(r => r.model === m.id);
-    const lines = [`${m.name}: ${m.params_b}B parameters${m.active_b && m.active_b < m.params_b ? ` (${m.active_b}B active per token - mixture of experts)` : ""}, ${m.layers} layers, ${m.kv_heads} KV heads.`,
+    const lines = [`${m.name}: ${m.params_b}B parameters${m.active_b && m.active_b < m.params_b ? ` (${m.active_b}B ${m.active_label || "active per token - mixture of experts"})` : ""}${m.note ? ` ${m.note}` : ""}, ${m.layers} layers, ${m.kv_heads} KV heads.`,
       m.max_ctx ? `Context: up to ${m.max_ctx.toLocaleString("en-US")} tokens${m.native_ctx ? ` (${m.native_ctx.toLocaleString("en-US")} without long-context settings)` : ""}.` : "Context: maximum not on record.",
       `Specs: ${m.verified ? "checked against the model's own metadata" : "from its published config, not yet re-checked"}.`,
       node.length ? `Measured on LocalBit's RTX 3090: ${node.map(r => `${r.gen_tps} tokens/s at ${(r.context / 1024)}K`).join(", ")}${node[0].quality_pct != null ? `; quality ${node[0].quality_pct}% right` : ""}.` : "Not measured on LocalBit's node yet.",

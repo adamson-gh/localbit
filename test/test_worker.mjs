@@ -289,4 +289,11 @@ check("the log holds what was asked and the agent's name - and no address", flat
   check("receipts are random codes, not counts", store.submissions[0].receipt !== "S-000001" && !/\d{6}/.test(rc)); }
 { const r = await worker.fetch(new Request("https://localbit.example.workers.dev/test"), {}, { waitUntil: () => {} }); const h = await r.text();
   check("(0.5.1) the test page has a Command Prompt line beside PowerShell", /Command Prompt instead/.test(h) && h.includes("cd /d %TEMP% &amp;&amp; curl -sLo t.py") && h.includes("irm "), h.slice(0, 100)); }
+// (Dec 7, owner: "Yes" to CellGemma) a research model: sized from its card in BF16, and the answer says what kind of model it is
+{ const [, cj] = await rpc({ jsonrpc: "2.0", id: 901, method: "tools/call", params: { name: "check_fit", arguments: { model: "cellgemma", hardware: "RTX 3090", context: 16384 } } });
+  const t = cj.result.content[0].text, sc2 = cj.result.structuredContent;
+  check("CellGemma: known, BF16 by default, fits a 3090, says it's a research model and not for medical use", /CellGemma/.test(t) && /BF16/.test(t) && sc2.verdict === "fits" && /not a chat model/.test(t) && /medical/.test(t), t.slice(0, 600));
+  const [, dj] = await rpc({ jsonrpc: "2.0", id: 902, method: "tools/call", params: { name: "get_details", arguments: { name: "google/cellgemma-e4b" } } });
+  const dt = dj.result ? dj.result.content[0].text : JSON.stringify(dj);
+  check("details: effective size named as per-layer embeddings, not mixture of experts", /4\.5B effective \(per-layer embeddings\)/.test(dt) && !/CellGemma[^\n]*mixture of experts/.test(dt), dt.slice(0, 400)); }
 console.log(`\n${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);
