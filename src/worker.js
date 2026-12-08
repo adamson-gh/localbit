@@ -559,7 +559,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 const CSS = `:root{--bg:#fff;--card:#fff;--ink:#1b1c1e;--mute:#62656b;--line:#e3e3df;--accent:#2457d6;--ok:#13795b;--okbg:#e6f4ee;--warn:#9a6200;--warnbg:#fdf1dc;--bad:#b3261e;--badbg:#fbe7e5;--code:#f0f0ec}
 
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+a{color:var(--accent);text-decoration:none}p a,li a,.hint a,.small a,.lede a{text-decoration:underline;text-underline-offset:2px}a:hover{text-decoration:underline}
 header{border-bottom:1px solid var(--line);background:var(--bg)}header .in,main,footer .in{max-width:880px;margin:0 auto;padding:0 20px}
 header .in{display:flex;align-items:center;justify-content:space-between;height:58px;gap:16px}
 .logo{font-weight:750;font-size:1.15rem;letter-spacing:-.01em;color:var(--ink)}.logo b{color:var(--accent)}
@@ -579,7 +579,7 @@ button,.btn{font:inherit;font-weight:600;padding:11px 18px;border:0;border-radiu
 .tag.m{background:var(--okbg);color:var(--ok)}
 ul.tips{margin:8px 0 0;padding-left:20px}ul.tips li{margin:4px 0}
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.grid3 .card{margin:0}
-.grid3 h3{margin:0 0 6px;font-size:1rem}.grid3 p{margin:0;color:var(--mute);font-size:.94rem}
+.grid3 h3,h2.h3{margin:0 0 6px;font-size:1rem}.grid3 p{margin:0;color:var(--mute);font-size:.94rem}
 code,pre{font:.88em ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--code);border-radius:6px;padding:.12rem .4rem}code{overflow-wrap:anywhere}.cmd{display:flex;gap:8px;align-items:stretch;margin-bottom:14px}.cmd code{flex:1;display:block;padding:10px 12px;font-size:.9rem}.copy{font:inherit;font-size:.9rem;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}.copy:hover{border-color:var(--accent)}pre{white-space:pre-wrap;overflow-wrap:anywhere}main,.card{min-width:0;overflow-wrap:anywhere}table{max-width:100%}.scroll{overflow-x:auto}pre{padding:12px 14px;overflow:auto;white-space:pre-wrap}
 table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th{color:var(--mute);font-weight:600;font-size:.8rem;vertical-align:bottom}td:first-child,th:first-child{text-align:left;white-space:normal}
@@ -645,9 +645,9 @@ function home(origin) {
 <div class="card">${askBox(origin)}<div class="hint">Try: <a href="${origin}/check?model=llama%203.1%208b&hardware=rtx%204060">Llama 3.1 8B on an RTX 4060</a> · <a href="${origin}/check?model=qwen3%2030b&hardware=rtx%204090">Qwen3 30B on an RTX 4090</a> · <a href="${origin}/check?model=llama%203.3%2070b&hardware=rtx%203090">Llama 3.3 70B on an RTX 3090</a></div>
 <div class="hint">Ask by URL - any model, any card: <code>${origin}/check?model=&lt;model&gt;&amp;hardware=&lt;card&gt;&amp;context=&lt;tokens&gt;</code> - e.g. <a href="${origin}/check?model=llama3.1:8b&amp;hardware=rtx%203060&amp;context=8192">llama3.1:8b on an RTX 3060</a> · JSON: <a href="${origin}/api/check?model=llama3.1:8b&amp;hardware=rtx%203060">/api/check</a> · names: <a href="${origin}/api/hardware">/api/hardware</a>, <a href="${origin}/api/models">/api/models</a></div></div>
 <div class="grid3" style="margin-top:22px">
-<div class="card"><h3>Live node</h3><p>RTX 3090. ${nMeas} models logged. <a href="${origin}/measured">Latest tested</a></p></div>
-<div class="card"><h3>Your hardware</h3><p>Untested card or Mac? <a href="${origin}/test">Measure it</a> in 3 minutes.${k.results ? ` ${k.results} community results so far.` : ""}</p></div>
-<div class="card"><h3>Open data</h3><p>Every reading marked measured or estimated, with its date. CC BY 4.0, scripts on <a href="${siteFile.repo}">GitHub</a>.</p></div></div>
+<div class="card"><h2 class="h3">Live node</h2><p>RTX 3090. ${nMeas} models logged. <a href="${origin}/measured">Latest tested</a></p></div>
+<div class="card"><h2 class="h3">Your hardware</h2><p>Untested card or Mac? <a href="${origin}/test">Measure it</a> in 3 minutes.${k.results ? ` ${k.results} community results so far.` : ""}</p></div>
+<div class="card"><h2 class="h3">Open data</h2><p>Every reading marked measured or estimated, with its date. CC BY 4.0, scripts on <a href="${siteFile.repo}">GitHub</a>.</p></div></div>
 <h2 id="agents">For AI agents</h2>
 <div class="card"><p style="margin-top:0"><b>MCP</b> (Streamable HTTP, no key): <code>${origin}/mcp</code> · registry: <code>io.github.adamson-gh/localbit</code></p>
 <p>Tools: <code>check_fit</code> · <code>cost_compare</code> · <code>suggest_models</code> · <code>compare_setups</code> · <code>get_details</code> · <code>get_node_log</code> · <code>list_known</code> · <code>get_test_kit</code> · <code>submit_result</code> · <code>report_issue</code> · <code>get_status</code></p>

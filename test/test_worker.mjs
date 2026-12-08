@@ -298,4 +298,9 @@ check("the log holds what was asked and the agent's name - and no address", flat
   check("details: effective size named as per-layer embeddings, not mixture of experts", /4\.5B effective \(per-layer embeddings\)/.test(dt) && !/CellGemma[^\n]*mixture of experts/.test(dt), dt.slice(0, 400)); }
 { const pg = await (await call("/check?model=cellgemma&hardware=rtx%203090")).text();
   check("the check page shows CellGemma's note too", /not a chat model/.test(pg), pg.slice(0, 200)); }
+// (Dec 8, owner: "Yes" to the accessibility fixes) links in running text are underlined; the home page's card headings follow the h1 in order
+{ const hp = await (await call("/")).text();
+  check("links in text are underlined (not color alone)", /p a,li a,\.hint a,\.small a,\.lede a\{text-decoration:underline/.test(hp));
+  const hs = [...hp.matchAll(/<h([1-6])/g)].map(m => +m[1]);
+  check("home headings never skip a level", hs.every((h, i) => i === 0 || h <= hs[i - 1] + 1), hs); }
 console.log(`\n${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);
