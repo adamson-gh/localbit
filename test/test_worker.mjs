@@ -296,4 +296,6 @@ check("the log holds what was asked and the agent's name - and no address", flat
   const [, dj] = await rpc({ jsonrpc: "2.0", id: 902, method: "tools/call", params: { name: "get_details", arguments: { name: "google/cellgemma-e4b" } } });
   const dt = dj.result ? dj.result.content[0].text : JSON.stringify(dj);
   check("details: effective size named as per-layer embeddings, not mixture of experts", /4\.5B effective \(per-layer embeddings\)/.test(dt) && !/CellGemma[^\n]*mixture of experts/.test(dt), dt.slice(0, 400)); }
+{ const pg = await (await call("/check?model=cellgemma&hardware=rtx%203090")).text();
+  check("the check page shows CellGemma's note too", /not a chat model/.test(pg), pg.slice(0, 200)); }
 console.log(`\n${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

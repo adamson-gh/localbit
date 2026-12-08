@@ -241,7 +241,7 @@ function checkFit(args) {
     lines.push(`Not measured on this hardware yet: anyone with it can add the first real numbers with LocalBit's 3-minute test (get_test_kit, or ${SITE}/test).`);
   lines.push(`Details: ${url}`);
   lines.push(asOfText());
-  return { text: lines.join("\n"), data: { ...e, ...(cc ? { api_or_own_card: cc.data } : {}), measured: meas, suggestions: tips, basis: meas ? "measured" : comm ? "community" : "estimated", community: comm || null, data_as_of: AS_OF, source_url: url,
+  return { text: lines.join("\n"), data: { ...e, ...(cc ? { api_or_own_card: cc.data } : {}), ...(m.note && m.matched === "known" ? { model_note: m.note } : {}), measured: meas, suggestions: tips, basis: meas ? "measured" : comm ? "community" : "estimated", community: comm || null, data_as_of: AS_OF, source_url: url,
            ...(m.max_ctx && e.context > m.max_ctx ? { context_beyond_model_max: true } : {}) },
            log: { model_id: m.id, gpu_id: g.id, verdict: e.verdict, context: e.context, quant: e.quant } };
 }
@@ -665,7 +665,7 @@ function resultCard(out) {
 <div class="stat"><div class="k"><span class="qi qs">${ICON.speed}</span>Speed${meas ? '<span class="tag m">measured</span>' : '<span class="tag">estimated</span>'}</div><div class="v">${speed} <span style="font-size:.8rem;font-weight:500">tokens/s</span></div><div class="s">${meas ? esc((meas.runtime || "") + (meas.date ? ", " + meas.date : "")) : (d.partly_on_cpu ? "part runs from system memory" : `likely ${d.gen_tokens_per_s_range[0]}-${d.gen_tokens_per_s_range[1]}`)}</div></div></div>
 <div style="position:relative"><div class="bar" title="model, context cache, overhead"><i style="width:${pct(mg.weights)}%;background:var(--accent)"></i><i style="width:${pct(mg.context_cache)}%;background:#8fa9ee"></i><i style="width:${pct(mg.overhead)}%;background:#c4cff3"></i></div>${mg.total > mg.available ? `<span title="available" style="position:absolute;top:-4px;bottom:-4px;left:${pct(mg.available)}%;width:2px;background:var(--bad)"></span>` : ""}</div>
 <div class="small">Model ${mg.weights} GB · context cache ${mg.context_cache} GB · overhead ${mg.overhead} GB${mg.total > mg.available ? ` · <b style="color:var(--bad)">${(mg.total - mg.available).toFixed(1)} GB over</b>` : ""}</div>
-${(d.suggestions || []).length ? `<ul class="tips">${d.suggestions.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}</div>`;
+${(d.suggestions || []).length ? `<ul class="tips">${d.suggestions.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}${d.model_note ? `<p class="small" style="margin-bottom:0">${esc(d.model_note)}</p>` : ""}</div>`;   // (Dec 7) CellGemma: what kind of model it is
 }
 function checkPage(sp, origin) {
   const out = checkFit(sp);
