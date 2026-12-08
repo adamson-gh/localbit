@@ -373,6 +373,36 @@ def measure(model, ver):
 NOW = "--now" in sys.argv
 
 
+# (Dec 8, owner: "yes both") a shared lock for the graphics card, so the assistant on the same machine doesn't unload a model
+# mid-measurement and a second job doesn't load beside this one. A small JSON file (program name, model tag, time) at
+# %LOCALAPPDATA%\gpu_card.lock; one older than 3 hours is ignored. LOCALBIT_CARD_LOCK overrides the path (tests).
+CARD_LOCK = Path(os.environ.get("LOCALBIT_CARD_LOCK") or os.path.join(os.environ.get("LOCALAPPDATA") or __import__("tempfile").gettempdir(), "gpu_card.lock"))
+
+
+def card_held_by_other():
+    try:
+        j = json.loads(CARD_LOCK.read_text(encoding="utf-8"))
+        return j if j.get("pid") != os.getpid() and time.time() - float(j.get("since", 0)) < 3 * 3600 else None
+    except Exception:
+        return None
+
+
+def hold_card(model):
+    try:
+        CARD_LOCK.parent.mkdir(parents=True, exist_ok=True)
+        CARD_LOCK.write_text(json.dumps({"who": "LocalBit test", "model": model, "pid": os.getpid(), "since": time.time()}), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def release_card():
+    try:
+        if json.loads(CARD_LOCK.read_text(encoding="utf-8")).get("pid") == os.getpid():
+            CARD_LOCK.unlink()
+    except Exception:
+        pass
+
+
 def main():
     maxm = int(sys.argv[sys.argv.index("--max-models") + 1]) if "--max-models" in sys.argv else 3
     approved = [l.strip() for l in Path(os.environ.get("LOCALBIT_APPROVED", HERE / "approved.txt")).read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
@@ -387,10 +417,14 @@ def main():
         log("nothing to measure"); return
     if should_stop(NOW):
         return
+    other = card_held_by_other()
+    if other:
+        log("the graphics card is in use by %s - nothing measured tonight" % str(other.get("who"))[:40]); return
     try:
         for m in todo:
             if not have(m) and not pull(m):
                 continue
+            hold_card(m)
             if should_stop(NOW):
                 break
             if not done_recently(m, ver=ver):
@@ -407,6 +441,7 @@ def main():
                 log("removed", m, "(downloaded for the test)")
     finally:
         restore_assistant()
+        release_card()
 
 
 if __name__ == "__main__":

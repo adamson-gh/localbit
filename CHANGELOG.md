@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- The test node shares the graphics card politely: while measuring it holds a small lock file (program name, model, time; %LOCALAPPDATA%\\gpu_card.lock, LOCALBIT_CARD_LOCK to override) and skips the night when another program holds it. A lock older than 3 hours is ignored.
 - Accessibility: links inside text are underlined (they were blue on grey alone - too close to see for low vision or color blindness), and the home page's headings no longer skip a level. An automated WCAG 2.1 AA check (axe) of the home, check, compare and test pages finds nothing else.
 - The RTX 3090 node now measures only models that could replace its owner's assistant model (Gemma 4 26B today, the one to beat) - see bench/approved.txt. Other models are estimated from their published specs; their earlier measurements stay, with their dates.
 - CellGemma E4B (Google DeepMind, Dec 1, 2026): sized from its model card - 8B with embeddings, 4.5B effective, BF16 by default (Google's weights), 16K context. Answers say it is a research model, not a chat model: it writes a ranked list of genes, up to 8,192 tokens per answer, runs with Transformers or vLLM rather than Ollama, and is not for medical use. A model can now carry a `note` shown with its answers, and `active_label` names what its smaller active size means (Gemma 4 E4B: per-layer embeddings, not mixture of experts).

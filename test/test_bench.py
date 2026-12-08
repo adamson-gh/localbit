@@ -27,7 +27,7 @@ srv = HTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever
 tmp = Path(tempfile.mkdtemp())
 bench = ROOT / "bench"
 (tmp / "approved.txt").write_text("made-up:7b\n", encoding="utf-8")   # (Nov 26) a temp list - the real approved.txt is never touched
-env = dict(os.environ, LOCALBIT_RESTORE_MODEL="qwen3.8:27b", LOCALBIT_OLLAMA="http://127.0.0.1:%d" % srv.server_port, LOCALBIT_RUNS=str(tmp / "runs.jsonl"), LOCALBIT_PULLED=str(tmp / "pulled.json"), LOCALBIT_BUSY_LOG=str(tmp / "no-access.log"), LOCALBIT_APPROVED=str(tmp / "approved.txt"))
+env = dict(os.environ, LOCALBIT_CARD_LOCK=str(tmp / "gpu_card.lock"), LOCALBIT_RESTORE_MODEL="qwen3.8:27b", LOCALBIT_OLLAMA="http://127.0.0.1:%d" % srv.server_port, LOCALBIT_RUNS=str(tmp / "runs.jsonl"), LOCALBIT_PULLED=str(tmp / "pulled.json"), LOCALBIT_BUSY_LOG=str(tmp / "no-access.log"), LOCALBIT_APPROVED=str(tmp / "approved.txt"))
 r = subprocess.run([sys.executable, str(bench / "run_3090.py"), "--now", "--max-models", "1"], env=env, capture_output=True, text=True, timeout=120)
 ok = bad = 0
 def check(name, cond, got=""):
@@ -188,4 +188,10 @@ try:
     check("a real spill (file bigger than the card's memory) still counts as done", rb.done_recently("s:70b"))
 finally:
     rb.RUNS, rb.file_bytes = _sv2
+# (Dec 8, owner: "yes both") the shared card lock: released after a run; another program holding it means nothing is measured
+check("card lock released after the run", not (tmp / "gpu_card.lock").exists())
+(tmp / "gpu_card.lock").write_text(json.dumps({"who": "made-up comparison", "pid": 1, "since": time.time()}), encoding="utf-8")
+_rl = subprocess.run([sys.executable, str(bench / "run_3090.py"), "--now", "--max-models", "1"], env=dict(env, LOCALBIT_RUNS=str(tmp / "runs_lock.jsonl")), capture_output=True, text=True, timeout=120)
+check("card held by another program: nothing measured tonight", "in use by made-up comparison" in (_rl.stdout + _rl.stderr), (_rl.stdout + _rl.stderr)[-300:])
+(tmp / "gpu_card.lock").unlink()
 print("\n%d passed, %d failed" % (ok, bad)); sys.exit(1 if bad else 0)
