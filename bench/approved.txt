@@ -5,4 +5,8 @@
 # measuring (bench/config.json remove_after); models already on the machine are kept.
 # The assistant's main model now - the one a candidate has to beat (kept):
 gemma4:26b
-# Candidates (none yet - each one added here is a model worth trying as the replacement):
+# Candidates - each one a model worth trying as the replacement (downloaded for the test, removed after):
+# (Dec 7, owner: "Both") Meta's agent model with vision and tools, 18 GB (dense - slower; is it better enough?)
+muse-glimmer:30b
+# (Dec 7, owner: "Both") the bigger, dense Gemma 4 with vision and tools, 20 GB (same family as the main model)
+gemma4:31b
