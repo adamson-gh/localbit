@@ -2,6 +2,7 @@
 // Cloudflare Worker. Doors: MCP (POST /mcp, Streamable HTTP, stateless JSON responses), a plain JSON API (/api/...),
 // web pages per model and card (/run/<model>/on/<card>), /llms.txt and /sitemap.xml.
 // Every call is logged to D1 (env.DB) with what was asked - never an IP address or anything personal. /stats is for the owner.
+import { openapi, agentCard, serverCard } from "./discovery.js";
 import modelsFile from "../data/models.json" with { type: "json" };
 import { compare as costCompare } from "./cost.js";
 import { updatePrices } from "./prices.js";
@@ -14,7 +15,7 @@ import TEST_SCRIPT from "./generated/test_script.js";
 import { findModel, findGpu, estimate, measuredFor, suggestions, suggestModels, closest, familyOf, setRange } from "./estimate.js";
 import { record as accuracyRecord, aboutHtml as accuracyHtml } from "./accuracy.js";
 
-const VERSION = "0.5.3";
+const VERSION = "0.5.4";
 const SITE = siteFile.site;
 const OWNER = { name: siteFile.owner, url: siteFile.owner_url };
 // (Dec 3) the latest hosted price per model, read from D1 at most once an hour per Worker instance (one small query)
@@ -880,6 +881,7 @@ ${reportForm(origin, m, g)}`, origin, out.text.split("\n")[0]);
 function llmsTxt(origin) {
   return `# LocalBit\n\n> Will an AI model run on this hardware? Memory needed (weights + context cache) and estimated or measured generation speed for local models on graphics cards and Apple computers.\n\n` +
     `## For agents\n- MCP (Streamable HTTP): ${origin}/mcp - tools: check_fit(model, hardware, context?, quant?, kv_cache?, card_price?, electricity_cents?), cost_compare(model, hardware, card_price?, electricity_cents?), suggest_models(hardware, context?, min_tokens_per_s?), compare_setups(a_model, a_hardware, b_model?, b_hardware?, context?), get_node_log(limit?), get_details(name, kind?), get_test_kit(), submit_result(model, hardware, results, ...), list_known(kind, query?, limit?, offset?), report_issue(problem, model?, hardware?, observed_tokens_per_s?, observed_memory_gb?, runtime?, note?), get_status(receipt)\n` +
+    `- Discovery: OpenAPI ${origin}/openapi.json ; A2A agent card ${origin}/.well-known/agent-card.json ; MCP server card ${origin}/.well-known/mcp/server-card.json\n` +
     `- JSON API: ${origin}/api/check?model=...&hardware=...&context=...&quant=... ; ${origin}/api/suggest?hardware=... ; ${origin}/api/models ; ${origin}/api/hardware ; ${origin}/api/measured ; ${origin}/api/compare?a_model=...&a_hardware=...&b_model=... ; ${origin}/api/log ; ${origin}/log.rss ; POST ${origin}/api/report (JSON)\n\n` +
     `## Contribute\n- No measurement for your hardware? ${origin}/test - a 3-minute script (${origin}/t.py, recipe ${origin}/recipe.json) measures a model in your own Ollama, shows what it would send and asks first. Agents: get_test_kit, then submit_result after the user agrees. Community results are labeled "community" (unverified).\n\n` +
     `## Notes\n- Speeds are labeled "estimated" or "measured"; every answer ends with the date the data is current as of (data_as_of in JSON).\n- ${asOfText()}\n- Measured results (RTX 3090): ${origin}/measured (table) and ${origin}/api/measured (JSON)\n- LocalBit records the tool, model and hardware asked about and the client's self-reported name - no IP addresses or personal data.\n- Open data: measurements and tables are CC BY 4.0 (credit LocalBit). Limits: 120 requests/minute per address. Run by ${OWNER.name} (${OWNER.url}). Details: ${origin}/about\n`;
@@ -1032,6 +1034,10 @@ async function handle(request, env, ctx) {
     if (path === "/.well-known/mcp.json") { logCall(env, ctx, { kind: "mcp_json", ua }); } if (path === "/.well-known/mcp.json") return json({ name: "LocalBit", description: "Will this AI model run on this hardware? Memory needed and estimated or measured speed for local models on graphics cards and Macs.",
       version: VERSION, endpoint: SITE + "/mcp", transport: "streamable-http", protocol_versions: PROTOCOLS, authentication: "none",
       tools: TOOLS.map(x => x.name), registry: siteFile.registry_name, documentation: SITE + "/docs", privacy_policy: SITE + "/privacy", icon: SITE + "/logo.svg", website: SITE, repository: siteFile.repo });
+    // (Dec 11, owner: "go") the discovery files agents asked for: OpenAPI, the A2A agent card, the MCP server card (src/discovery.js)
+    if (["/openapi.json", "/swagger.json", "/api/openapi.json", "/v1/openapi.json", "/.well-known/openapi.json"].includes(path)) { logCall(env, ctx, { kind: "openapi", ua }); return json(openapi(TOOLS, SITE, VERSION)); }
+    if (path === "/.well-known/agent-card.json" || path === "/.well-known/agent.json") { logCall(env, ctx, { kind: "agent_card", ua }); return json(agentCard(TOOLS, SITE, VERSION)); }
+    if (path === "/.well-known/mcp/server-card.json" || path === "/mcp/server-card") { logCall(env, ctx, { kind: "server_card", ua }); return json(serverCard(TOOLS, SITE, VERSION, PROTOCOLS)); }
     if (path === "/llms.txt") { logCall(env, ctx, { kind: "llms_txt", ua }); return new Response(llmsTxt(origin), { headers: { "content-type": "text/plain; charset=utf-8" } }); }
     if (path === "/sitemap.xml") return sitemap(origin);
     if (path === "/robots.txt") return new Response(`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`, { headers: { "content-type": "text/plain" } });

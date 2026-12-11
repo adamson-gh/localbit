@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Discovery files agents looked for (this week: OpenAPI 109 times, an A2A agent card 95, an MCP server card 41): `/openapi.json` (also /swagger.json, /api/openapi.json, /v1/openapi.json, /.well-known/openapi.json), `/.well-known/agent-card.json` (and agent.json) and `/.well-known/mcp/server-card.json` (and /mcp/server-card). All three are made from the MCP server's own tool list. llms.txt lists them.
 - The test node shares the graphics card politely: while measuring it holds a small lock file (program name, model, time; %LOCALAPPDATA%\\gpu_card.lock, LOCALBIT_CARD_LOCK to override) and skips the night when another program holds it. A lock older than 3 hours is ignored.
 - Accessibility: links inside text are underlined (they were blue on grey alone - too close to see for low vision or color blindness), and the home page's headings no longer skip a level. An automated WCAG 2.1 AA check (axe) of the home, check, compare and test pages finds nothing else.
 - The RTX 3090 node now measures only models that could replace its owner's assistant model (Gemma 4 26B today, the one to beat) - see bench/approved.txt. Other models are estimated from their published specs; their earlier measurements stay, with their dates.

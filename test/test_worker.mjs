@@ -151,8 +151,9 @@ check("the log holds what was asked and the agent's name - and no address", flat
   const w3 = []; const r3 = await worker.fetch(new Request("https://localbit.example.workers.dev/api/check?model=x&hardware=y"), env3, { waitUntil: p => w3.push(p) }); await Promise.all(w3);
   check("a turned-away request is counted (kind 'limited', no address)", r3.status === 429 && seen.some(([s, v]) => /INSERT INTO calls/.test(s) && v.includes("limited")) && !seen.some(([s, v]) => v.some(x => /\d+\.\d+\.\d+\.\d+/.test(String(x)))), seen.map(x => x[1])); }
 { const seen = []; const env4 = { DB: { prepare: sql => ({ bind: (...v) => ({ run: async () => { seen.push([sql, v]); }, all: async () => ({ results: [] }) }) }) } };
-  const w4 = []; const r4 = await worker.fetch(new Request("https://localbit.example.workers.dev/openapi.json", { headers: { "user-agent": "made-up-agent/1.0" } }), env4, { waitUntil: p => w4.push(p) }); await Promise.all(w4);
-  check("a missing address is logged - path and caller name only", r4.status === 404 && seen.some(([s, v]) => /INSERT INTO misses/.test(s) && v[1] === "/openapi.json" && v.length === 3), seen); }
+  // (Dec 11) /openapi.json is served now - a still-missing address stands in
+  const w4 = []; const r4 = await worker.fetch(new Request("https://localbit.example.workers.dev/.well-known/x402", { headers: { "user-agent": "made-up-agent/1.0" } }), env4, { waitUntil: p => w4.push(p) }); await Promise.all(w4);
+  check("a missing address is logged - path and caller name only", r4.status === 404 && seen.some(([s, v]) => /INSERT INTO misses/.test(s) && v[1] === "/.well-known/x402" && v.length === 3), seen); }
 { const c = async (a) => (await rpc({ jsonrpc: "2.0", id: 95, method: "tools/call", params: { name: "check_fit", arguments: a } }))[1].result;
   const one = await c({ model: "llama 3.3", hardware: "rtx 3090" });
   check("a family with one known size: answered for that size, and says so", !one.isError && /Llama 3\.3 70B/.test(one.content[0].text) && /knows one size/.test(one.content[0].text), one.content[0].text.slice(0, 200));
