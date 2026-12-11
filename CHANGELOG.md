@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Owner stats: liveness and directory checkers and bots (liveness, catalog, directory, index, census, bot, livecheck, free-test in the caller's name) count as probes, not real questions - the same rule as Local Signals.
 - Discovery files agents looked for (this week: OpenAPI 109 times, an A2A agent card 95, an MCP server card 41): `/openapi.json` (also /swagger.json, /api/openapi.json, /v1/openapi.json, /.well-known/openapi.json), `/.well-known/agent-card.json` (and agent.json) and `/.well-known/mcp/server-card.json` (and /mcp/server-card). All three are made from the MCP server's own tool list. llms.txt lists them.
 - The test node shares the graphics card politely: while measuring it holds a small lock file (program name, model, time; %LOCALAPPDATA%\\gpu_card.lock, LOCALBIT_CARD_LOCK to override) and skips the night when another program holds it. A lock older than 3 hours is ignored.
 - Accessibility: links inside text are underlined (they were blue on grey alone - too close to see for low vision or color blindness), and the home page's headings no longer skip a level. An automated WCAG 2.1 AA check (axe) of the home, check, compare and test pages finds nothing else.
