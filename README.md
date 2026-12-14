@@ -24,7 +24,7 @@ real results exist. Every answer says which.
 - **Memory** = parameters x bits per weight (by quantization) + the attention cache (layers x KV heads x head size x 2 x context,
   smaller for sliding-window and hybrid layers) + ~0.3 GB + 1% runtime overhead. Discrete cards keep ~0.6 GB back for the desktop;
   Macs can give the GPU ~75% of unified memory.
-- **Speed**: generating a token reads every active weight once, so tokens/s ~= efficiency x memory bandwidth / bytes per token.
+- **Speed**: generating a token reads every active weight once, so each token takes about bytes per token / (efficiency x memory bandwidth), plus a fixed ~1.4 ms for launching the work.
   Efficiency is calibrated on measured runs (RTX 3090 + Qwen3.8 27B Q4_K_M on Ollama: 47.7 tok/s measured, 45.6 estimated).
   Mixture-of-experts models read only their active experts. A model that doesn't fit is estimated with the rest in system memory.
 

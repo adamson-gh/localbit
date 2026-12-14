@@ -5,9 +5,13 @@
 //          (RTX 3090, Qwen3.8 27B Q4_K_M, Ollama: 47.7 tok/s measured vs 56.5 theoretical -> ~0.84).
 
 const GiB = 2 ** 30;
-const EFF = { nvidia: 0.74, amd: 0.7, apple: 0.7, intel: 0.6 };   // (Dec 6) nvidia re-fit on the node's 46 results after the start-of-conversation change (was 0.82); the others have no measurements yet
+const EFF = { nvidia: 0.81, amd: 0.7, apple: 0.7, intel: 0.6 };   // (Dec 6) nvidia re-fit on the node's 46 results after the start-of-conversation change (was 0.82); the others have no measurements yet
 export const START_TOKENS = 1024;   // (Dec 6) what the cache holds at the start of a conversation, for the speed estimate
-const MOE_EFF = 0.5;             // expert routing and smaller kernels cost much of the bandwidth win - a rough guess until measured results replace it
+// (Dec 13, Morty's Agents page: estimates off by more than 10% - small models too fast, big ones too slow) each token also has a fixed
+// cost - launching the kernels, sampling - that bandwidth doesn't explain. Fit on the node's 43 results that fit in memory: nvidia
+// efficiency 0.81, MoE 0.65, 1.4 ms a token. Median miss 9.6% -> 5.7%, misses over 10%: 17 -> 9 (gpt-oss, gemma4-26b-a4b, qwen3.8-27b).
+const PER_TOKEN_S = 0.0014;
+const MOE_EFF = 0.65;             // expert routing and smaller kernels cost much of the bandwidth win - a rough guess until measured results replace it
 const CPU_BW_GBS = 60;           // a typical desktop's system memory, for the part that doesn't fit on the card
 const RESERVE_GIB = 0.6;         // what the desktop, browser and drivers usually keep on a discrete card
 
@@ -165,10 +169,10 @@ export function estimate(model, gpu, opts = {}, quants = {}) {
   const eff = (EFF[gpu.vendor] || 0.65) * (model.active_b ? MOE_EFF : 1) * (gpu.cards > 1 ? 0.9 : 1);
   let tps;
   let tpsFull = null;
-  if (verdict !== "does_not_fit") { tps = eff * gpu.bandwidth_gbs * 1e9 / perToken; tpsFull = eff * gpu.bandwidth_gbs * 1e9 / perTokenFull; }
+  if (verdict !== "does_not_fit") { tps = 1 / (perToken / (eff * gpu.bandwidth_gbs * 1e9) + PER_TOKEN_S); tpsFull = 1 / (perTokenFull / (eff * gpu.bandwidth_gbs * 1e9) + PER_TOKEN_S); }
   else {                                                        // the rest runs from system memory - much slower
     const f = Math.max(0, usable / total);
-    tps = 1 / ((f * perToken) / (eff * gpu.bandwidth_gbs * 1e9) + ((1 - f) * perToken) / (0.7 * CPU_BW_GBS * 1e9));
+    tps = 1 / ((f * perToken) / (eff * gpu.bandwidth_gbs * 1e9) + ((1 - f) * perToken) / (0.7 * CPU_BW_GBS * 1e9) + PER_TOKEN_S);
   }
   const r1 = x => Math.round(x * 10) / 10;
   return {
