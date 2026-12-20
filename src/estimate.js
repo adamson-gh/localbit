@@ -166,7 +166,9 @@ export function estimate(model, gpu, opts = {}, quants = {}) {
   // As the conversation fills the window, every token also reads the whole cache: that's the "slows to" figure.
   const kvStart = kvBytes(model, Math.min(ctx, START_TOKENS), kvElem);
   const perToken = active + kvStart, perTokenFull = active + kv;
-  const eff = (EFF[gpu.vendor] || 0.65) * (model.active_b ? MOE_EFF : 1) * (gpu.cards > 1 ? 0.9 : 1);
+  // (Dec 20) a model with its own measured MoE efficiency (moe_eff in data/models.json) uses it: one shared MoE figure left Gemma 4
+  // 26B-A4B estimated 11-13% too fast on the 3090 at every context, while the node's measurements of it were steady
+  const eff = (EFF[gpu.vendor] || 0.65) * (model.active_b ? (+model.moe_eff || MOE_EFF) : 1) * (gpu.cards > 1 ? 0.9 : 1);
   let tps;
   let tpsFull = null;
   if (verdict !== "does_not_fit") { tps = 1 / (perToken / (eff * gpu.bandwidth_gbs * 1e9) + PER_TOKEN_S); tpsFull = 1 / (perTokenFull / (eff * gpu.bandwidth_gbs * 1e9) + PER_TOKEN_S); }

@@ -68,6 +68,7 @@
    "name": "Gemma 4 26B-A4B (mixture of experts)",
    "params_b": 25.2,
    "active_b": 3.8,
+   "moe_eff": 0.57,
    "layers": 30,
    "kv_heads": 2,
    "head_dim": 512,

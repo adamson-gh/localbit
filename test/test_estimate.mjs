@@ -25,4 +25,9 @@ check("memory alone gives a generic card", E.findGpu("a 12 GB card", data.gpus).
   check("a misspelled model name finds the known model (lama3.1 8b -> Llama 3.1 8B)", f("lama3.1 8b")?.id === "llama-3.1-8b", f("lama3.1 8b"));
   check("a typo never changes the size (llama 3.1 80b stays unknown, not 8B/70B)", !["llama-3.1-8b", "llama-3.1-70b"].includes(f("llama 3.1 80b")?.id), f("llama 3.1 80b")?.id);
   check("an invented model is still unknown", f("zephyrion 40b")?.matched === "generic"); }
+// (Dec 20) Gemma 4 26B-A4B carries its own measured MoE efficiency: within 5% of the node's 137.6 tok/s, and the shared figure still applies to others
+{ const g4 = est("gemma4-26b-a4b", "rtx 3090", { context: 16384 });
+  check("Gemma 4 26B-A4B on the 3090: within 5% of measured (137.6 tok/s)", Math.abs(g4.gen_tokens_per_s - 137.6) / 137.6 <= 0.05, g4.gen_tokens_per_s);
+  const m = E.findModel("gemma4-26b-a4b", data.models), g = E.findGpu("rtx 3090", data.gpus);
+  check("moe_eff is used: without it the estimate is faster", E.estimate({ ...m, moe_eff: undefined }, g, { context: 16384 }, data.quants).gen_tokens_per_s > g4.gen_tokens_per_s); }
 console.log(`\n${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);
