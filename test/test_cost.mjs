@@ -67,7 +67,7 @@ const priceRow = { model_id: "qwen3.8-27b", source_id: "qwen/qwen3.8-27b", input
 const wenv = { STATS_KEY: "made-up-key", DB: { prepare: sql => ({ all: async () => ({ results: /FROM api_price/.test(sql) ? [priceRow] : [] }), first: async () => ({ n: 1 }),
   bind: () => ({ run: async () => {}, all: async () => ({ results: [] }), first: async () => null }) }) } };
 const ctx = { waitUntil: () => {} };
-const rpc = async body => (await worker.fetch(new Request("https://localbit.example.workers.dev/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "user-agent": "Claude-User" }, body: JSON.stringify(body) }), wenv, ctx)).json();
+const rpc = async body => (await worker.fetch(new Request("https://localbit.localsignals.org/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "user-agent": "Claude-User" }, body: JSON.stringify(body) }), wenv, ctx)).json();
 let j = await rpc({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "check_fit", arguments: { model: "qwen3.8:27b", hardware: "RTX 3090", card_price: 800 } } });
 const t = j.result.content[0].text;
 check("check_fit adds the API-or-own-card lines with the source and date", /API or your own card .*\$1\.96 per million .*qwen\/qwen3\.8-27b, checked 2026-12-03/.test(t) && /pays for itself|never pays/.test(t), t);
@@ -78,7 +78,7 @@ j = await rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "co
 check("cost_compare with no hosted price: says so plainly", /no hosted price for this model yet/.test(j.result.content[0].text), j.result.content[0].text);
 j = await rpc({ jsonrpc: "2.0", id: 4, method: "tools/list" });
 check("cost_compare is listed for agents", j.result.tools.some(x => x.name === "cost_compare" && x.outputSchema), j.result.tools.map(x => x.name));
-const st = await worker.fetch(new Request("https://localbit.example.workers.dev/collectors"), wenv, ctx);
+const st = await worker.fetch(new Request("https://localbit.localsignals.org/collectors"), wenv, ctx);
 check("/collectors is owner-only", st.status === 403, st.status);
 check("the daily run is wired (scheduled + a cron)", typeof worker.scheduled === "function" && /crons = \["23 8 \* \* \*"\]/.test(fs.readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8")));
 console.log(`cost tests: ${ok} passed, ${bad} failed`);

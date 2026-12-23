@@ -15,7 +15,7 @@ import TEST_SCRIPT from "./generated/test_script.js";
 import { findModel, findGpu, estimate, measuredFor, suggestions, suggestModels, closest, familyOf, setRange } from "./estimate.js";
 import { record as accuracyRecord, aboutHtml as accuracyHtml } from "./accuracy.js";
 
-const VERSION = "0.5.4";
+const VERSION = "0.5.5";
 const SITE = siteFile.site;
 const OWNER = { name: siteFile.owner, url: siteFile.owner_url };
 // (Dec 3) the latest hosted price per model, read from D1 at most once an hour per Worker instance (one small query)
@@ -970,6 +970,10 @@ export default {
 };
 async function handle(request, env, ctx) {
     const url = new URL(request.url), origin = url.origin, path = url.pathname.replace(/\/+$/, "") || "/";
+    // (Dec 23, owner: privacy sweep - the workers.dev address carries the account name) LocalBit lives at localbit.localsignals.org; pages on
+    // the old address forward there for now; /mcp and the API keep answering there so agents set up before the move keep working
+    if (url.hostname.endsWith(".workers.dev") && request.method === "GET" && path !== "/mcp" && !path.startsWith("/api") && path !== "/collectors" && path !== "/stats")
+      return Response.redirect("https://localbit.localsignals.org" + url.pathname + url.search, 301);
     const ua = agentOf(request.headers.get("user-agent"));
     if (path !== "/stats" && request.method !== "OPTIONS" && await limited(env, request)) { logCall(env, ctx, { kind: "limited", ua }); return tooMany(); }
     await loadPrices(env);

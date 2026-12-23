@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // LocalBit over stdio, for MCP clients that start a local process (and for Glama's build checks). Each JSON-RPC message on stdin
 // goes to the same handler the live site runs, in this process, with the data bundled in this repository - nothing is sent anywhere.
-// Results you submit (submit_result, report_issue) need the live service: https://localbit.adamson-cf.workers.dev/mcp
+// Results you submit (submit_result, report_issue) need the live service: https://localbit.localsignals.org/mcp
 // Run: node bench/embed.mjs && node bin/localbit-stdio.mjs
 import readline from "node:readline";
 import W from "../src/worker.js";
 
-const SITE = "https://localbit.adamson-cf.workers.dev";
+const SITE = "https://localbit.localsignals.org";
 const ctx = { waitUntil() {}, passThroughOnException() {} };
 const out = obj => process.stdout.write(JSON.stringify(obj) + "\n");
 

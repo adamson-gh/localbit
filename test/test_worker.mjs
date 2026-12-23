@@ -6,7 +6,7 @@ const check = (name, cond, got) => { cond ? ok++ : bad++; console.log((cond ? "P
 const rows = [];
 const env = { STATS_KEY: "made-up-key", DB: { prepare: sql => ({ bind: (...v) => ({ run: async () => { rows.push(v); }, all: async () => ({ results: [] }) }) }) } };
 const waits = []; const ctx = { waitUntil: p => waits.push(p) };
-const call = async (path, init = {}) => worker.fetch(new Request("https://localbit.example.workers.dev" + path, init), env, ctx);
+const call = async (path, init = {}) => worker.fetch(new Request("https://localbit.localsignals.org" + path, init), env, ctx);
 const rpc = async (body, ua = "Claude-User") => { const r = await call("/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "user-agent": ua }, body: JSON.stringify(body) }); return [r.status, r.status === 202 ? null : await r.json()]; };
 
 let [st, j] = await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", clientInfo: { name: "made-up-agent", version: "1.0" }, capabilities: {} } });
@@ -84,9 +84,9 @@ check("the log holds what was asked and the agent's name - and no address", flat
 { const m = await (await call("/api/measured")).json(); check("open data endpoint names its license", /CC BY 4\.0/.test(m.license) && Array.isArray(m.measured) && m.measured.length >= 1, m); }
 { const lt = await (await call("/llms.txt")).text(); check("llms.txt lists report_issue, the license and the limits", /report_issue/.test(lt) && /CC BY 4\.0/.test(lt) && /120 requests/.test(lt)); }
 { const env2 = { ...env, LIMITER: { limit: async () => ({ success: false }) } };
-  const r = await worker.fetch(new Request("https://localbit.example.workers.dev/api/check?model=x&hardware=y"), env2, ctx);
+  const r = await worker.fetch(new Request("https://localbit.localsignals.org/api/check?model=x&hardware=y"), env2, ctx);
   check("over the limit: 429 with Retry-After", r.status === 429 && r.headers.get("retry-after") === "60", r.status);
-  const st2 = await worker.fetch(new Request("https://localbit.example.workers.dev/stats", { headers: { authorization: "Bearer made-up-key" } }), env2, ctx);
+  const st2 = await worker.fetch(new Request("https://localbit.localsignals.org/stats", { headers: { authorization: "Bearer made-up-key" } }), env2, ctx);
   check("the owner's stats aren't rate-limited", st2.status === 200, st2.status); }
 { const pg = await (await call("/measured")).text();
   const mj = JSON.parse(fs.readFileSync(new URL("../data/measured.json", import.meta.url)));
@@ -145,14 +145,14 @@ check("the log holds what was asked and the agent's name - and no address", flat
   const [si, ji] = await rpc({ jsonrpc: "2.0", id: 92, method: "initialize", params: { protocolVersion: "2025-06-18", clientInfo: { name: "made-up", version: "1" }, capabilities: {} } });
   check("...", ["check_fit", "compare_setups", "suggest_models", "get_node_log", "list_known", "report_issue", "get_status"].every(n => ji.result.instructions.includes(n)), ji.result.instructions); }
 { const badDB = { prepare: () => { throw new Error("made-up database outage"); } };
-  const r = await worker.fetch(new Request("https://localbit.example.workers.dev/api/check?model=llama%203.1%208b&hardware=rtx%204060"), { DB: badDB }, ctx);
+  const r = await worker.fetch(new Request("https://localbit.localsignals.org/api/check?model=llama%203.1%208b&hardware=rtx%204060"), { DB: badDB }, ctx);
   check("a logging failure never costs the answer", r.status === 200 && (await r.json()).verdict === "fits");
   const seen = []; const env3 = { DB: { prepare: sql => ({ bind: (...v) => ({ run: async () => { seen.push([sql, v]); }, all: async () => ({ results: [] }) }) }) }, LIMITER: { limit: async () => ({ success: false }) } };
-  const w3 = []; const r3 = await worker.fetch(new Request("https://localbit.example.workers.dev/api/check?model=x&hardware=y"), env3, { waitUntil: p => w3.push(p) }); await Promise.all(w3);
+  const w3 = []; const r3 = await worker.fetch(new Request("https://localbit.localsignals.org/api/check?model=x&hardware=y"), env3, { waitUntil: p => w3.push(p) }); await Promise.all(w3);
   check("a turned-away request is counted (kind 'limited', no address)", r3.status === 429 && seen.some(([s, v]) => /INSERT INTO calls/.test(s) && v.includes("limited")) && !seen.some(([s, v]) => v.some(x => /\d+\.\d+\.\d+\.\d+/.test(String(x)))), seen.map(x => x[1])); }
 { const seen = []; const env4 = { DB: { prepare: sql => ({ bind: (...v) => ({ run: async () => { seen.push([sql, v]); }, all: async () => ({ results: [] }) }) }) } };
   // (Dec 11) /openapi.json is served now - a still-missing address stands in
-  const w4 = []; const r4 = await worker.fetch(new Request("https://localbit.example.workers.dev/.well-known/x402", { headers: { "user-agent": "made-up-agent/1.0" } }), env4, { waitUntil: p => w4.push(p) }); await Promise.all(w4);
+  const w4 = []; const r4 = await worker.fetch(new Request("https://localbit.localsignals.org/.well-known/x402", { headers: { "user-agent": "made-up-agent/1.0" } }), env4, { waitUntil: p => w4.push(p) }); await Promise.all(w4);
   check("a missing address is logged - path and caller name only", r4.status === 404 && seen.some(([s, v]) => /INSERT INTO misses/.test(s) && v[1] === "/.well-known/x402" && v.length === 3), seen); }
 { const c = async (a) => (await rpc({ jsonrpc: "2.0", id: 95, method: "tools/call", params: { name: "check_fit", arguments: a } }))[1].result;
   const one = await c({ model: "llama 3.3", hardware: "rtx 3090" });
@@ -174,7 +174,7 @@ check("the log holds what was asked and the agent's name - and no address", flat
   check("browser icons are served (favicon, phone home-screen icon as a real PNG)", fi.status === 200 && ap.status === 200 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47); }
 // contributions (0.4)
 { const seen = []; const envS = { DB: { prepare: sql => ({ bind: (...v) => ({ run: async () => { seen.push([sql, v]); }, all: async () => ({ results: [] }) }) }) } };
-  const post = async (b) => { const w = []; const r = await worker.fetch(new Request("https://localbit.example.workers.dev/api/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }), envS, { waitUntil: p => w.push(p) }); await Promise.all(w); return [r.status, await r.json()]; };
+  const post = async (b) => { const w = []; const r = await worker.fetch(new Request("https://localbit.localsignals.org/api/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }), envS, { waitUntil: p => w.push(p) }); await Promise.all(w); return [r.status, await r.json()]; };
   const good = { model: "llama3.1:8b", quant: "Q4_K_M", hardware: "NVIDIA GeForce RTX 4060", memory_gb: 8, cards: 1, runtime: "Ollama 0.40", os: "Windows", recipe_version: 1, results: [{ context: 4096, gen_tps: 40, all_on_gpu: true }, { context: 16384, gen_tps: 37, prompt_tps: 2100, all_on_gpu: true }] };
   const [s1, a1] = await post(good);
   check("a plausible submission is recorded as a community result, one row per context, no address", s1 === 200 && a1.status === "community" && seen.filter(([q]) => /INSERT INTO submissions/.test(q)).length === 2 && !seen.some(([q, v]) => v.some(x => /\d+\.\d+\.\d+\.\d+/.test(String(x)))), a1);
@@ -212,9 +212,9 @@ check("the log holds what was asked and the agent's name - and no address", flat
 // contributor experience (Nov 26)
 { const rows = [{ ts: "2026-11-26T14:05:00Z", context: 4096, gen_tps: 40.1, status: "community" }, { ts: "2026-11-26T14:06:00Z", context: 16384, gen_tps: 90, status: "flagged" }];
   const envR = { DB: { prepare: sql => ({ bind: () => ({ all: async () => ({ results: /FROM submissions WHERE model_id/.test(sql) ? rows : [] }), run: async () => {} }) }) } };
-  const pg = await (await worker.fetch(new Request("https://localbit.example.workers.dev/run/llama-3.1-8b/on/rtx-4060"), envR, { waitUntil() {} })).text();
+  const pg = await (await worker.fetch(new Request("https://localbit.localsignals.org/run/llama-3.1-8b/on/rtx-4060"), envR, { waitUntil() {} })).text();
   check("the model/card page lists this week's submissions at once, accepted vs held", /Submitted this week/.test(pg) && /40\.1 tokens\/s<\/td><td>accepted - publishes tonight/.test(pg) && /held for review/.test(pg));
-  const w = []; const r = await worker.fetch(new Request("https://localbit.example.workers.dev/api/submit", { method: "POST", body: JSON.stringify({ model: "llama3.1:8b", hardware: "NVIDIA GeForce RTX 4060", memory_gb: 8, results: [{ context: 4096, gen_tps: 40, all_on_gpu: true }] }) }), envR, { waitUntil: p => w.push(p) });
+  const w = []; const r = await worker.fetch(new Request("https://localbit.localsignals.org/api/submit", { method: "POST", body: JSON.stringify({ model: "llama3.1:8b", hardware: "NVIDIA GeForce RTX 4060", memory_gb: 8, results: [{ context: 4096, gen_tps: 40, all_on_gpu: true }] }) }), envR, { waitUntil: p => w.push(p) });
   const a = await r.json();
   check("a submission answers with the link to its result", a.url && a.url.endsWith("/run/llama-3.1-8b/on/rtx-4060") && a.answer.includes("listed now at " + a.url), a);
   const tp = await (await call("/test")).text();
@@ -223,7 +223,7 @@ check("the log holds what was asked and the agent's name - and no address", flat
   check("the home page: new title, and an invitation to measure untested hardware", /<h1>Local AI models, checked against your hardware<\/h1>/.test(hp) && /<a href="[^"]*\/test">Measure it<\/a> in 3 minutes/.test(hp) && !/Will this AI model run/.test(hp.replace(/<meta[^>]*>/g, ""))); }
 // suggestion box (Nov 26)
 { const seen = []; const envS = { DB: { prepare: sql => ({ bind: (...v) => ({ run: async () => { seen.push([sql, v]); }, all: async () => ({ results: [] }) }) }) } };
-  const send = async (body) => { const w = []; const r = await worker.fetch(new Request("https://localbit.example.workers.dev/api/report", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body }), envS, { waitUntil: p => w.push(p) }); await Promise.all(w); return [r.status, await r.text()]; };
+  const send = async (body) => { const w = []; const r = await worker.fetch(new Request("https://localbit.localsignals.org/api/report", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body }), envS, { waitUntil: p => w.push(p) }); await Promise.all(w); return [r.status, await r.text()]; };
   const sp = await (await call("/suggest")).text();
   check("/suggest: one box, no email field, a hidden trap for bots; linked from every footer", /name="problem" value="suggestion"/.test(sp) && !/type="email"/.test(sp) && /name="website"/.test(sp) && /href="[^"]*\/suggest">Suggest<\/a>/.test(await (await call("/about")).text()));
   const [s1, b1] = await send("problem=suggestion&note=" + encodeURIComponent("add the RTX 5060 Ti - mail me at someone@example.com"));
@@ -235,17 +235,17 @@ check("the log holds what was asked and the agent's name - and no address", flat
   check("agents can't file 'suggestion' through report_issue (it becomes 'other')", jb.result.structuredContent.problem === "other", jb.result.structuredContent); }
 // stats: real questions apart from probes, crawlers and the owner's own test (Nov 26)
 { const sqls = []; const envQ = { STATS_KEY: "k", DB: { prepare: sql => { sqls.push(sql); return { bind: () => ({ all: async () => ({ results: [] }), run: async () => {} }) }; } } };
-  const r = await worker.fetch(new Request("https://localbit.example.workers.dev/stats", { headers: { authorization: "Bearer k" } }), envQ, { waitUntil() {} });
+  const r = await worker.fetch(new Request("https://localbit.localsignals.org/stats", { headers: { authorization: "Bearer k" } }), envQ, { waitUntil() {} });
   const j = await r.json(); const real = sqls.find(s => /count\(\*\) n FROM calls WHERE ts >= \? AND tool IS NOT NULL AND/.test(s)) || "";
   check("/stats counts real questions without crawlers, monitoring probes or the owner's test", "real_questions" in j && "probe_calls" in j && "real_unknown" in j && /localbit-self-test/.test(real) && /probe/.test(real) && /ClaudeBot/.test(real), real.slice(0, 200));
   const unk = sqls.find(s => /verdict = 'unknown' OR model_id LIKE 'generic%'/.test(s)) || "";
   check("the old 'couldn't answer' list leaves out the owner's test too", /localbit-self-test/.test(unk)); }
 // (Nov 30, Cloudflare: 92% of the free daily D1 reads) the home screen's brief view reads the calls three times, not twenty
 { const sqls = []; const envB = { STATS_KEY: "k", DB: { prepare: sql => { sqls.push(sql); return { bind: () => ({ all: async () => ({ results: [] }), run: async () => {} }) }; } } };
-  const r = await worker.fetch(new Request("https://localbit.example.workers.dev/stats?brief=1", { headers: { authorization: "Bearer k" } }), envB, { waitUntil() {} });
+  const r = await worker.fetch(new Request("https://localbit.localsignals.org/stats?brief=1", { headers: { authorization: "Bearer k" } }), envB, { waitUntil() {} });
   const j = await r.json();
   check("/stats?brief=1: the week by day, the top agents and the reports - three queries", r.status === 200 && j.brief === true && "by_day" in j && "by_agent" in j && "recent_reports" in j && sqls.length === 3, sqls.length);
-  const r2 = await worker.fetch(new Request("https://localbit.example.workers.dev/stats?brief=1"), envB, { waitUntil() {} });
+  const r2 = await worker.fetch(new Request("https://localbit.localsignals.org/stats?brief=1"), envB, { waitUntil() {} });
   check("/stats?brief=1 without the key is refused", r2.status === 403, r2.status); }
 { const [, jl] = await rpc({ jsonrpc: "2.0", id: 140, method: "tools/list" });
   const cf = jl.result.tools.find(x => x.name === "check_fit").outputSchema.properties;
@@ -271,7 +271,7 @@ check("the log holds what was asked and the agent's name - and no address", flat
       all: async () => ({ results: /FROM submissions WHERE receipt/.test(sql) ? store.submissions.filter(r => r.receipt === v[0]) : [] }),
       first: async () => (/FROM reports WHERE receipt/.test(sql) ? store.reports.find(r => r.receipt === v[0]) || null : null) }) }) } };
   const ctx2 = { waitUntil: p => p };
-  const rpc2 = async b => (await (await worker.fetch(new Request("https://localbit.example.workers.dev/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }), envR2, ctx2)).json());
+  const rpc2 = async b => (await (await worker.fetch(new Request("https://localbit.localsignals.org/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }), envR2, ctx2)).json());
   const sub = await rpc2({ jsonrpc: "2.0", id: 310, method: "tools/call", params: { name: "submit_result", arguments: { model: "llama3.1:8b", quant: "Q4_K_M", hardware: "NVIDIA GeForce RTX 4060", memory_gb: 8, runtime: "Ollama 0.40", os: "Windows", results: [{ context: 4096, gen_tps: 40, all_on_gpu: true }] } } });
   const rc = sub.result.structuredContent.receipt;
   check("submit_result gives a random receipt, in the text too", /^S-[A-Z2-9]{6}$/.test(rc) && sub.result.content[0].text.includes(rc) && /get_status/.test(sub.result.content[0].text), sub.result);
@@ -288,7 +288,7 @@ check("the log holds what was asked and the agent's name - and no address", flat
   check("get_status: an unknown receipt is not found; a malformed one says what a receipt looks like", gx.result.isError && /No submission/.test(gx.result.content[0].text) && gb.result.isError && /like 'S-7K3Q9X'/.test(gb.result.content[0].text));
   const two = new Set(Array.from({ length: 50 }, () => 0).map(() => null));
   check("receipts are random codes, not counts", store.submissions[0].receipt !== "S-000001" && !/\d{6}/.test(rc)); }
-{ const r = await worker.fetch(new Request("https://localbit.example.workers.dev/test"), {}, { waitUntil: () => {} }); const h = await r.text();
+{ const r = await worker.fetch(new Request("https://localbit.localsignals.org/test"), {}, { waitUntil: () => {} }); const h = await r.text();
   check("(0.5.1) the test page has a Command Prompt line beside PowerShell", /Command Prompt instead/.test(h) && h.includes("cd /d %TEMP% &amp;&amp; curl -sLo t.py") && h.includes("irm "), h.slice(0, 100)); }
 // (Dec 7, owner: "Yes" to CellGemma) a research model: sized from its card in BF16, and the answer says what kind of model it is
 { const [, cj] = await rpc({ jsonrpc: "2.0", id: 901, method: "tools/call", params: { name: "check_fit", arguments: { model: "cellgemma", hardware: "RTX 3090", context: 16384 } } });

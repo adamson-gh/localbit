@@ -6,7 +6,7 @@ const paths = ["/", "/measured", "/log", "/compare", "/test", "/docs", "/privacy
   "/check?model=zephyrion%2040b&hardware=rtx%204090", "/compare?a_model=qwen3%2032b&a_hardware=rtx%204090&b_hardware=m4%20max", "/run/llama-3.1-8b/on/rtx-4060", "/nope"];
 let i = 0;
 for (const p of paths) {
-  const r = await worker.fetch(new Request("https://localbit.example.workers.dev" + p), {}, { waitUntil() {} });
+  const r = await worker.fetch(new Request("https://localbit.localsignals.org" + p), {}, { waitUntil() {} });
   fs.writeFileSync(`${dir}/p${i++}.html`, `<!-- ${p} -->\n` + await r.text());
 }
 console.log(paths.length);

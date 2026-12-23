@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+
+## 0.5.5 - 2026-12-23
+- LocalBit's address is now https://localbit.localsignals.org (MCP: /mcp). Pages on the old workers.dev address forward there; its /mcp and API keep answering for agents set up before the move.
 - Gemma 4 26B-A4B speed estimates were 11-13% too fast on the RTX 3090 at every context (the shared MoE efficiency, 0.65, is a fit across all MoE models). A model can now carry its own measured MoE efficiency (`moe_eff` in data/models.json); Gemma 4 26B-A4B's is 0.57, fit on the node's three measurements - its estimates are now within 1% of them. Other cards use the same figure for it.
 - Speed estimates re-fit on the 43 measured results that fit in memory: each token now also has a fixed cost (about 1.4 ms) on top of the memory-bandwidth time, with NVIDIA efficiency 0.81 and MoE 0.65. Small models were estimated too fast (llama-3.2-3b +40%) and large ones too slow; the median miss goes from 9.6% to 5.7%, and misses over 10% from 17 to 9.
 - Owner stats: liveness and directory checkers and bots (liveness, catalog, directory, index, census, bot, livecheck, free-test in the caller's name) count as probes, not real questions - the same rule as Local Signals.

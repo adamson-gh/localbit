@@ -1,7 +1,8 @@
-﻿name = "localbit"
+name = "localbit"
 main = "src/worker.js"
 compatibility_date = "2026-11-01"
-workers_dev = true
+workers_dev = true   # (Dec 23) kept a while so old links forward; the address is localbit.localsignals.org
+routes = [ { pattern = "localbit.localsignals.org", custom_domain = true } ]
 preview_urls = false
 
 # The log. Create it once with:  npx wrangler d1 create localbit   then paste the id it prints below,

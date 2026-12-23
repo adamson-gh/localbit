@@ -7,7 +7,7 @@ should generate, for graphics cards and Apple computers - estimated from the mod
 real results exist. Every answer says which.
 
 ## For AI agents
-- **MCP** (Streamable HTTP): `https://localbit.adamson-cf.workers.dev/mcp` - listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.adamson-gh/localbit`
+- **MCP** (Streamable HTTP): `https://localbit.localsignals.org/mcp` - listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.adamson-gh/localbit`
   - `check_fit(model, hardware, context?, quant?, kv_cache?)` - fits / tight / doesn't fit, memory breakdown, tokens per second, what to change
   - `suggest_models(hardware, context?, min_tokens_per_s?)` - the largest known models that fit
   - `compare_setups(a_model, a_hardware, b_model?, b_hardware?)` - two models on one card, or one model on two cards

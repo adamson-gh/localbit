@@ -1,6 +1,6 @@
 {
  "_about": "LocalBit's settings in one place (Nov 25 - a lesson from running a home assistant: paths and addresses live in one file). Read by the Worker, the bench scripts and the home assistant's Agents page.",
- "site": "https://localbit.adamson-cf.workers.dev",
+ "site": "https://localbit.localsignals.org",
  "owner": "adamson-gh",
  "owner_url": "https://github.com/adamson-gh",
  "repo": "https://github.com/adamson-gh/localbit",

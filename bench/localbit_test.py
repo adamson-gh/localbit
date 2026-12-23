@@ -12,7 +12,7 @@ sent and asks. It never sends names, usernames, file paths, IP addresses, hostna
 install. Source: https://github.com/adamson-gh/localbit (MIT)."""
 import json, os, platform, re, statistics, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
-SITE = os.environ.get("LOCALBIT_SITE", "https://localbit.adamson-cf.workers.dev")
+SITE = os.environ.get("LOCALBIT_SITE", "https://localbit.localsignals.org")
 OLLAMA = os.environ.get("LOCALBIT_OLLAMA", "http://127.0.0.1:11434")
 VERSION = "4"
 

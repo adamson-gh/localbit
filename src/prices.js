@@ -7,7 +7,7 @@
 
 export const SOURCE = "openrouter";
 export const LIST_URL = "https://openrouter.ai/api/v1/models";
-const UA = "LocalBit (+https://localbit.adamson-cf.workers.dev/about)";
+const UA = "LocalBit (+https://localbit.localsignals.org/about)";
 
 export function perMillion(v) {
   const n = Number(v);
